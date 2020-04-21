@@ -6,7 +6,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 [[image/architecture.png]]
 
-#### 架构示例
+### 架构示例
 
 - **client**：influxdb-java、influxdb-shell (influx)、curl、浏览器等客户端
 - **load balance**：负载均衡，如 F5、Nginx、LVS、HAProxy 等
@@ -16,9 +16,9 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 原理
 
-#### 设计原理
+### 设计原理
 
-##### 一致性哈希原理
+#### 一致性哈希原理
 
 原理文章：[一致性Hash(Consistent Hashing)原理剖析](https://leehao.me/%E4%B8%80%E8%87%B4%E6%80%A7Hash-Consistent-Hashing-%E5%8E%9F%E7%90%86%E5%89%96%E6%9E%90/)
 
@@ -26,12 +26,12 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 一致性哈希算法能达到较少的机器数据迁移成本，实现快速扩缩容
 - 通过虚拟节点的使用，一致性哈希算法可以均匀分担机器的数据负载
 
-##### 一致性哈希 circle 设计
+#### 一致性哈希 circle 设计
 
 - 一个 circle 是一个逻辑上的一致性哈希环，包含少数的物理节点和更多数的虚拟节点
 - 一个 circle 中的所有 influxdb 实例对应了这个一致性哈希环的物理节点
 
-##### 数据存储位置
+#### 数据存储位置
 
 - 每个 circle 维护了一份全量数据，一个 influxdb 实例上的数据只是从属 circle 数据的一部分
 - 每个 circle 数据存储位置计算：
@@ -39,12 +39,12 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
   db,measurement + influxdb实例列表 + 一致性哈希算法 => influxdb实例
   ```
 - 当`influxdb实例列表`不发生改变时，`db,measurement`将只会唯一对应一台`influxdb实例`
-- 当`influxdb实例列表`发生改变时，需要对少量机器数据进行迁移，即**重新平衡** (**rebalance**)
+- 当`influxdb实例列表`发生改变时，需要对少量机器数据进行迁移，即 **重新平衡** (**rebalance**)
 
 
-#### 请求流程
+### 请求流程
 
-##### 写请求
+#### 写请求
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
@@ -52,7 +52,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - influxdb 实例处理请求，写入数据
 - 若存在 influxdb 实例宕掉，或者网络、存储故障导致无法 influxdb 无法写入，则 influx-proxy 会将数据写入到缓存文件中，并直到 influxdb 实例恢复后重新写入
 
-##### 读请求
+#### 读请求
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
@@ -115,7 +115,7 @@ $ ./influx-proxy -config proxy.json
 
 ## 配置
 
-#### 配置示例
+### 配置示例
 
 一份配置文件示例如下，采用 JSON 格式：
 
@@ -175,14 +175,14 @@ $ ./influx-proxy -config proxy.json
 }
 ```
 
-#### 配置约定
+### 配置约定
 
 - 零值定义：
   - 整数的零值：0，字符串的零值："" (空字符串)，布尔值的零值：false，列表的零值：[]
-- 字段**未出现**在配置文件中：
+- 字段 **未出现** 在配置文件中：
   - 以下字段说明中没有提及默认值的字段，若没有出现在配置文件中，程序将使用零值
 
-#### 字段说明
+### 字段说明
 
 - `circles`: circle 列表
   - `name`: circle 名称，要求不同 circle 名称不同，必填
@@ -215,7 +215,7 @@ $ ./influx-proxy -config proxy.json
 
 ## 查询语句
 
-#### 不支持语句
+### 不支持语句
 
 - `ALTER`
 - `GRANT`
@@ -224,7 +224,7 @@ $ ./influx-proxy -config proxy.json
 - `SELECT INTO`
 - `多个语句`，以分号(`;`)分隔
 
-#### 支持语句
+### 支持语句
 
 - `select from`
 - `show from`
@@ -243,7 +243,7 @@ $ ./influx-proxy -config proxy.json
 - `drop measurement`
 - `on clause`，当 http 接口 `/query` 设置了 `db` 参数时，`db` 参数优先级更高
 
-#### InfluxDB-Java 使用规范
+### InfluxDB-Java 使用规范
 
 Java client for InfluxDB：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，使用示例如下，兼容 influx-proxy 和 influxdb 查询：
 
@@ -266,7 +266,7 @@ Query(final String command, final String database, final boolean requiresPost)
 
 > 以下适用于生产环境
 
-#### 部署方式
+### 部署方式
 
 - 架构：
   - 使用负载均衡，部署至少两个 influx proxy，**推荐两个 influx proxy 的方案**
@@ -277,17 +277,17 @@ Query(final String command, final String database, final boolean requiresPost)
   - 建议 SSD 固态硬盘，提升硬盘读写 IOPS；HDD 机械硬盘会导致 IOPS 降低、性能下降
   - 涉及存储：influxdb 实例持久化数据、influx-proxy 实例写入失败的缓存文件数据
 
-#### 硬件资源
+### 硬件资源
 
-##### 官方指南
+#### 官方指南
 
 官方给出单机单节点 InfluxDB [性能测试数据参考](https://docs.influxdata.com/influxdb/v1.7/guides/hardware_sizing/#query-guidelines)：
 
 | CPU     | 内存      | IOPS     | 每秒写入 | 每秒查询* | 唯一series |
 | ------- | --------- | -------- | -------- | --------- | -------- |
-| 2-4 核  | 2-4 GB    | 500      | \<5,000   | \<5        | \<100000  |
-| 4-6 核  | 8-32 GB   | 500-1000 | \<250000  | \<25       | \<1000000 |
-| 8+ 核 | 32+ GB | 1000+    | \>250000  | \>25       | \>1000000 |
+| 2-4 核  | 2-4 GB    | 500      | \<5,000   | \<5       | \<100000  |
+| 4-6 核  | 8-32 GB   | 500-1000 | \<250000  | \<25      | \<1000000 |
+| 8+ 核   | 32+ GB    | 1000+    | \>250000  | \>25      | \>1000000 |
 
 \* **每秒查询指中等查询**，查询对系统的影响差异很大，查询复杂度由以下条件定义：
 
@@ -303,26 +303,26 @@ Query(final String command, final String database, final boolean requiresPost)
 |            | 可能会采样时间范围为几个月或几年的数据                 |
 |            | 通常需要几秒钟才能执行                                 |
 
-##### 资源建议
+#### 资源建议
 
 - 预估每秒写入的总数据量、每秒查询的总请求数，**建议单台每秒写入不超过 250000**
 - 确定一个合适的单节点每秒写入量，根据每秒写入的总数据量，大致确定单台机器硬件资源配置
 - 计算出每个 circle 大致需要的 influxdb 实例的个数，并增加一定冗余机器
 
-#### 运行方式
+### 运行方式
 
 - 二进制：通过 supervisord、systemd、upstart 管理
 - docker/k8s：自带自启动、重启管理
 
-#### InfluxDB 部署
+### InfluxDB 部署
 
-##### 版本要求
+#### 版本要求
 
 - 支持 InfluxDB 1.2 - 1.7，建议使用 1.6+，支持更好基于磁盘的时序数据索引
 - 理论上支持 InfluxDB 1.0 - 1.1，未测试
 - InfluxDB 2.0 beta，尚未测试
 
-##### 配置建议
+#### 配置建议
 
 **binary**：
 
@@ -387,13 +387,13 @@ INFLUXDB_LOGGING_LEVEL=warn
 
 ## 版本及升级
 
-#### 最新版本
+### 最新版本
 
 最新稳定版本为 v2.4.6，适用于生产环境，更新日志见后面章节[更新日志](#更新日志)
 
-#### 版本升级
+### 版本升级
 
-##### v2.0-v2.3 升级到 v2.4
+#### v2.0-v2.3 升级到 v2.4
 
 - `-config`：命令行启动参数由 `-proxy` 变更为 `-config`
 - `proxy.json`：对应字段修改适配到最新版本
@@ -414,7 +414,7 @@ INFLUXDB_LOGGING_LEVEL=warn
 - `hash_key`：修改为 `url`
 - `auth_secure`：若开启了加密认证，需要修改为 `true`
 - `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
-  - 加密方法见后面章节  [HTTP 接口](#http-endpoints) `/encrypt` 说明
+  - 加密方法见后面章节 [HTTP 接口](#http-接口) `/encrypt` 说明
 
 ## 常见问题
 
@@ -430,7 +430,7 @@ INFLUXDB_LOGGING_LEVEL=warn
 - **influx proxy 实现了可用性**，即达到 AP
   - 时序数据能容忍极少数数据丢失或者不一致
   - 可以定期通过数据同步工具达到数据一致性
-- 官方 influxdb 集群也实现了可用性，定期同步数据以解决**脏读问题** (数据读取不一致)
+- 官方 influxdb 集群也实现了可用性，定期同步数据以解决 **脏读问题** (数据读取不一致)
 
 ### 高性能
 
@@ -449,9 +449,9 @@ INFLUXDB_LOGGING_LEVEL=warn
   - 若 proxy 在缓存失败数据时死掉，则 proxy 启动时可以重新读取缓存文件数据，恢复重写，写入数据不会丢失
   - **建议使用网络共享存储**，避免机器故障完全坏掉导致缓存失败数据丢失
 - influxdb 故障：
-  - 若 influxdb 服务死掉或 influxdb 机器坏掉，则其它 circle 仍然能提供写入和查询服务，具备可用性；本 circle 将变成**只写 (write only)** 状态，可以继续写入数据、但不能查询，具备写可用性，直到重新运行后，只写状态解除变成读写可用状态
+  - 若 influxdb 服务死掉或 influxdb 机器坏掉，则其它 circle 仍然能提供写入和查询服务，具备可用性；本 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，具备写可用性，直到重新运行后，只写状态解除变成读写可用状态
   - 若 influxdb 服务死掉，则 influx proxy 会缓存失败数据，直到 influxdb 重新运行后进行重写，故写入数据不会丢失
-  - 若 influxdb 机器完全坏掉，数据不可恢复，则快速补充新机器，所属 circle 将变成**只写 (write only)** 状态，直到 influxdb 重新运行后进行重写，同时后台里从其它健康的 circle 进行数据恢复，直到数据恢复完成后，只写状态解除变成读写可用状态
+  - 若 influxdb 机器完全坏掉，数据不可恢复，则快速补充新机器，所属 circle 将变成 **只写 (write only)** 状态，直到 influxdb 重新运行后进行重写，同时后台里从其它健康的 circle 进行数据恢复，直到数据恢复完成后，只写状态解除变成读写可用状态
   - **建议使用网络共享存储**，避免机器故障、甚至完全坏掉导致数据丢失，进而需要大量时间恢复丢失数据
 
 ### 扩缩容
@@ -460,9 +460,9 @@ INFLUXDB_LOGGING_LEVEL=warn
 
 - 为了高可用性、不停机，扩缩容时请一个 circle 接一个 circle 进行操作
 - 修改 proxy.json，增删实例，配置为扩缩容后的目标配置，重新启动所有的 influx proxy
-- 根据后面章节 [HTTP 接口](#http-endpoints) `/rebalance` 进行相关操作
-- 指定的 circle 将变成**只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
-- 可以通过后面章节 [HTTP 接口](#http-endpoints) `/migrate/stats` 查询重新平衡进度统计信息
+- 根据后面章节 [HTTP 接口](#http-接口) `/rebalance` 进行相关操作
+- 指定的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
+- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询重新平衡进度统计信息
 - 扩容完成后，建议清除迁移之前的旧数据，参考[数据清除](#数据清除)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
@@ -481,9 +481,9 @@ INFLUXDB_LOGGING_LEVEL=warn
 
 - 确定故障 circle 中需要恢复的 influxdb 实例列表
 - 修改 proxy.json，重新启动所有的 influx proxy
-- 根据后面章节 [HTTP 接口](#http-endpoints) `/recovery` 进行相关操作
-- 故障恢复过程中，待恢复的 circle 将变成**只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
-- 可以通过后面章节 [HTTP 接口](#http-endpoints) `/migrate/stats` 查询故障恢复进度统计信息
+- 根据后面章节 [HTTP 接口](#http-接口) `/recovery` 进行相关操作
+- 故障恢复过程中，待恢复的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
+- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询故障恢复进度统计信息
 - 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
 - **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
 
@@ -492,29 +492,29 @@ INFLUXDB_LOGGING_LEVEL=warn
 因为网络、磁盘等各种环境原因，可能会有极少概率出现各个 circle 数据不一致的情况、导致脏读问题，因此需要定期做数据同步，以达到数据一致性，实现方案是对所有 circle 的数据进行互相同步
 
 - 确定需要同步最近数据的时间时长，单位为秒
-- 根据后面章节 [HTTP 接口](#http-endpoints) `/resync` 进行相关操作
-- 可以通过后面章节 [HTTP 接口](#http-endpoints) `/migrate/stats` 查询数据同步进度统计信息
+- 根据后面章节 [HTTP 接口](#http-接口) `/resync` 进行相关操作
+- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询数据同步进度统计信息
 - **备注**：resync 操作是所有 circle 直接互相同步数据的操作
 
 ### 数据清除
 
 扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清除，避免占用内存资源
 
-- 根据后面章节 [HTTP 接口](#http-endpoints) `/clear` 进行相关操作
-- 可以通过后面章节 [HTTP 接口](#http-endpoints) `/migrate/stats` 查询数据清除进度统计信息
+- 根据后面章节 [HTTP 接口](#http-接口) `/clear` 进行相关操作
+- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询数据清除进度统计信息
 - **备注**：clear 操作只针对指定 circle 进行错误数据清除
 - **备注**：被缩容移除的机器，在确认无误后直接进行数据文件删除或者回收即可，不适用 clear 操作
 
 ## 更新日志
 
-#### 主要版本
+### 主要版本
 
-##### v2.0
+#### v2.0
 
-> - 2019 年 5 月 31 日发布，具备基本读写功能，存在着较多 Bug
+> - 2019 年 5 月 31 日发布，具备一致性哈希的基础读写功能，存在着较多 Bug
 > - 2020 年 2 月底之前，客户部署的一致性哈希 influx-proxy 版本均为该版本
 
-##### v2.0.2
+#### v2.0.2
 
 > - 2020 年 2 月 4 日开始重新维护、进行完全重构
 > - 重构所有代码，优化代码质量，重命名不合理的文件和代码变量
@@ -523,20 +523,20 @@ INFLUXDB_LOGGING_LEVEL=warn
 > - 配置文件 proxy.json 变更：移除 `cpu_core` 字段
 > - 支持版本信息显示
 
-##### v2.1
+#### v2.1
 
 > - 重命名部分代码文件、代码变量
 > - 优化认证加密代码
 > - 添加数据迁移核心代码
-> - 添加**重新平衡**主要代码：**rebalance**
-> - 添加**故障恢复**主要代码：**recovery**
-> - 添加**数据同步**主要代码：**resync**
+> - 添加 **重新平衡** 主要代码：**rebalance**
+> - 添加 **故障恢复** 主要代码：**recovery**
+> - 添加 **数据同步** 主要代码：**resync**
 > - 支持 http 接口 `/status` 查询 rebalance、recovery 和 resync 的迁移进度状态
 > - 修复不合法的 http 参数导致异常的问题
 > - 修复 db 参数解析不正确的问题
 > - 支持 http response 显示版本信息
 
-##### v2.2
+#### v2.2
 
 > - 修改命令行参数 `-proxy` 为 `-config`
 > - 支持 http 接口 `/ping`
@@ -566,7 +566,7 @@ INFLUXDB_LOGGING_LEVEL=warn
 > - 支持 gzip，并修复写入、查询数据时存在的 gzip 问题
 > - 修复 db 检查限制的问题
 
-##### v2.3
+#### v2.3
 
 > - 优化日志输出显示
 > - 完全重构日志模块，移除 logrus 依赖，缩减 4 个日志句柄为 2 个
@@ -587,7 +587,7 @@ INFLUXDB_LOGGING_LEVEL=warn
 > - 丰富 rebalance、recovery 和 resync 的迁移状态信息
 > - 支持 rebalance、recovery 和 resync 迁移时使用 gzip 传输数据，提升迁移性能
 
-##### v2.4
+#### v2.4
 
 > - 优化启动信息显示，避免 `read meta error: EOF` 误以为是错误日志
 > - 修复缩容时，旧 influxdb 实例有认证导致无法迁移数据的问题
@@ -618,12 +618,12 @@ INFLUXDB_LOGGING_LEVEL=warn
 > - 支持查询语句 `drop database`、`drop series from` 和 `on clause`
 > - 重构 query 代码逻辑，移除正则表达式匹配查询语句的代码，提升查询性能
 
-#### 演进路线
+### 演进路线
 
 > - v2.3-v2.4 一半工作都是在解决优化 rebalance、recovery、resync 相关代码逻辑
 > - v2.4 重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 都是基于 http 接口进行数据并行查询和写入，面对大量数据时，迁移性能较低，花费时间较长
 
-##### v2.5
+#### v2.5
 
 > 计划将 influx-proxy 分离为两部分：
 >
@@ -636,20 +636,20 @@ INFLUXDB_LOGGING_LEVEL=warn
 
 | 接口 | 描述 |
 | :---------- | :---------- |
-| [/ping](#ping-http-endpoint) | 检查 influx proxy 实例的运行状态及版本信息 |
-| [/query](#query-http-endpoint) | 查询数据并管理 measurement 数据 |
-| [/write](#write-http-endpoint) | 写入数据到已存在的数据库中 |
-| [/health](#health-http-endpoint) | 查询所有 influxdb 实例的负载健康状态 |
-| [/replica](#replica-http-endpoint) | 查询 db,measurement 对应数据存储的所有 influxdb 实例副本 |
-| [/encrypt](#encrypt-http-endpoint) | 加密明文的用户和密码 |
-| [/decrypt](#decrypt-http-endpoint) | 解密加密的用户和密码 |
-| [/migrate/state](#migratestate-http-endpoint) | 查询和设置迁移状态标志 |
-| [/migrate/stats](#migratestats-http-endpoint) | 查询迁移进度状态统计 |
-| [/rebalance](#rebalance-http-endpoint) | 对指定的 circle 进行重新平衡 |
-| [/recovery](#recovery-http-endpoint) | 将指定 circle 的全量数据恢复到故障的 circle 的全部或部分实例 |
-| [/resync](#resync-http-endpoint) | 所有 circle 互相同步数据 |
-| [/clear](#clear-http-endpoint) | 对指定的 circle 中不该存储在对应实例的错误数据进行清除 |
-| [/debug/pprof](#debugpprof-http-endpoint) | 生成用于性能瓶颈排障定位的采样文件 |
+| [/ping](#接口-ping) | 检查 influx proxy 实例的运行状态及版本信息 |
+| [/query](#接口-query) | 查询数据并管理 measurement 数据 |
+| [/write](#接口-write) | 写入数据到已存在的数据库中 |
+| [/health](#接口-health) | 查询所有 influxdb 实例的负载健康状态 |
+| [/replica](#接口-replica) | 查询 db,measurement 对应数据存储的所有 influxdb 实例副本 |
+| [/encrypt](#接口-encrypt) | 加密明文的用户和密码 |
+| [/decrypt](#接口-decrypt) | 解密加密的用户和密码 |
+| [/migrate/state](#接口-migratestate) | 查询和设置迁移状态标志 |
+| [/migrate/stats](#接口-migratestats) | 查询迁移进度状态统计 |
+| [/rebalance](#接口-rebalance) | 对指定的 circle 进行重新平衡 |
+| [/recovery](#接口-recovery) | 将指定 circle 的全量数据恢复到故障的 circle 的全部或部分实例 |
+| [/resync](#接口-resync) | 所有 circle 互相同步数据 |
+| [/clear](#接口-clear) | 对指定的 circle 中不该存储在对应实例的错误数据进行清除 |
+| [/debug/pprof](#接口-debugpprof) | 生成用于性能瓶颈排障定位的采样文件 |
 
 > 以下各节假定 influx proxy 实例在 127.0.0.1:7076 上运行，并且未启用 https
 
@@ -800,7 +800,7 @@ X-Influxdb-Version: 2.4.6
 Date: Wed, 01 Apr 2020 09:59:21 GMT
 ```
 
- `data.txt` 示例数据如下，注意 `data.txt` 需要满足 [Line protocol 语法](#line-protocol-syntax)
+ `data.txt` 示例数据如下，注意 `data.txt` 需要满足 [Line protocol 语法](#line-protocol-语法)
 ```
 mymeas,mytag1=1 value=21 1463689680000000000
 mymeas,mytag1=1 value=34 1463689690000000000
