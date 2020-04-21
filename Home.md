@@ -4,7 +4,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 架构
 
-![architecture](architecture.png)
+[[image/architecture.png]]
 
 #### 架构示例
 
@@ -247,7 +247,7 @@ $ ./influx-proxy -config proxy.json
 
 Java client for InfluxDB：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，使用示例如下，兼容 influx-proxy 和 influxdb 查询：
 
-![java-code](java-code.png)
+[[image/java-code.png]]
 
 涉及 `CREATE`， `DELETE` 或 `DROP` 语句，请务必使用 `POST` 方式，`Query` 构造函数第三个参数需要设置为 `true`，否则可能会导致语句执行不成功：
 
@@ -367,7 +367,7 @@ INFLUXDB_LOGGING_LEVEL=warn
 
 采用 grafana:5.2.4 对各个 influxdb 实例进行监控，执行导入仪表盘的脚本，将创建监控仪表盘：
 
-![grafana-monitor](grafana-monitor.png)
+[[image/grafana-monitor.png]]
 
 监控指标说明：
 
