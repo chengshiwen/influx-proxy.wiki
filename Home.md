@@ -351,17 +351,17 @@ dir = "/var/lib/influxdb/data"    # 数据目录
 wal-dir = "/var/lib/influxdb/wal" # 预写目录
 wal-fsync-delay = "10ms"          # SSD 设置为 0s，非 SSD 推荐设置为 0ms-100ms
 index-version = "tsi1"            # tsi1 磁盘索引，inmem 内存索引需要大量内存
-query-log-enabled = false         # 查询的日志，默认是 true
+query-log-enabled = true          # 查询的日志，默认是 true
 [coordinator]
 write-timeout = "20s"             # 写入请求超时时间，默认为 10s
+log-queries-after = "0s"          # 记录慢查询的阈值时间，默认为 0s 表示不记录
 [http]
-log-enabled = false               # http 请求日志，默认是 true
-write-tracing = false             # 写入请求的详细日志，包括数据，默认是 false
+log-enabled = true                # http 请求日志，默认是 true
 [logging]
-level = "warn"                    # 日志等级，error、warn、info(默认)、debug
+level = "info"                    # 日志等级，error、warn、info(默认)、debug
 ```
 
-**注意**：视情况修改 `query-log-enabled`、`log-enabled`、`write-tracing`、`level`，以用于故障排查，但同时会导致日志大量增加
+**注意**：视日志输出实际要求修改 `query-log-enabled`、`log-enabled`、`level`，记录慢查询则修改 `log-queries-after`
 
 **docker/k8s**：
 
@@ -372,11 +372,11 @@ INFLUXDB_DATA_DIR=/var/lib/influxdb/data
 INFLUXDB_DATA_WAL_DIR=/var/lib/influxdb/wal
 INFLUXDB_DATA_WAL_FSYNC_DELAY=10ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
-INFLUXDB_DATA_QUERY_LOG_ENABLED=false
+INFLUXDB_DATA_QUERY_LOG_ENABLED=true
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
-INFLUXDB_HTTP_LOG_ENABLED=false
-INFLUXDB_HTTP_WRITE_TRACING=false
-INFLUXDB_LOGGING_LEVEL=warn
+INFLUXDB_COORDINATOR_LOG_QUERIES_AFTER=0s
+INFLUXDB_HTTP_LOG_ENABLED=true
+INFLUXDB_LOGGING_LEVEL=info
 ```
 
 ## 监控
