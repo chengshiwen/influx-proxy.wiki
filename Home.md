@@ -221,7 +221,7 @@ $ ./influx-proxy -config proxy.json
   > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
   > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url` 
   > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
-  >   - **升级版本务必注意显示配置为  `url`** ，以支持曾经版本采用的 `url` 哈希策略
+  >   - **升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
 - `vnode_size`: 一致性哈希环的虚拟节点数量，默认为 `256`
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
@@ -336,15 +336,14 @@ Query(final String command, final String database, final boolean requiresPost)
 ### 运行方式
 
 - 二进制：通过 supervisord、systemd、upstart 管理
-- docker/k8s：自带自启动、重启管理
+- docker/k8s：通过镜像部署，自带自启动、重启管理
 
 ### InfluxDB 部署
 
 #### 版本要求
 
 - 支持 InfluxDB 1.2 - 1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
-- 理论上支持 InfluxDB 1.0 - 1.1，未测试
-- InfluxDB 2.0 beta，尚未测试
+- InfluxDB 2.0 beta，尚未对接和测试
 
 #### 配置建议
 
@@ -362,14 +361,11 @@ index-version = "tsi1"            # tsi1 磁盘索引，inmem 内存索引需要
 query-log-enabled = true          # 查询的日志，默认是 true
 [coordinator]
 write-timeout = "20s"             # 写入请求超时时间，默认为 10s
-log-queries-after = "0s"          # 记录慢查询的阈值时间，默认为 0s 表示不记录
 [http]
 log-enabled = true                # http 请求日志，默认是 true
 [logging]
 level = "info"                    # 日志等级，error、warn、info(默认)、debug
 ```
-
-**注意**：视日志输出实际要求修改 `query-log-enabled`、`log-enabled`、`level`，记录慢查询则修改 `log-queries-after`
 
 **docker/k8s**：
 
@@ -382,7 +378,6 @@ INFLUXDB_DATA_WAL_FSYNC_DELAY=10ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
 INFLUXDB_DATA_QUERY_LOG_ENABLED=true
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
-INFLUXDB_COORDINATOR_LOG_QUERIES_AFTER=0s
 INFLUXDB_HTTP_LOG_ENABLED=true
 INFLUXDB_LOGGING_LEVEL=info
 ```
@@ -406,8 +401,6 @@ INFLUXDB_LOGGING_LEVEL=info
 - **Number of Series、Number of Measurements**
   - Series 和 Measurements 的个数，其大小会直接影响内存使用大小
   - Series 的个数 (不包括 `_internal`，其为 influxdb 的内部数据库) 对内存影响最大
-  - 影响 Series 的个数的原因，主要取决于所有 `tag` 所有取值的组合数
-    - 建议尽可能少使用 `tag`，且避免单一 `tag` 不同取值众多的情况
 
 ## 版本及升级
 
