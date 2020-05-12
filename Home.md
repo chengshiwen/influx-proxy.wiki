@@ -111,9 +111,9 @@ Usage of ./influx-proxy:
 ```
 $ ./influx-proxy -version
 Version:    2.4.7
-Git commit: c589a43
+Git commit: 83b8c73
 Go version: go1.10.8
-Build time: 2020-05-12 17:33:19
+Build time: 2020-05-12 18:53:29
 OS/Arch:    linux/amd64
 ```
 
