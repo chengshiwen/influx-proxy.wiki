@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.4.6
+# Influx Proxy 说明文档 v2.4.7
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -110,10 +110,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.4.6
-Git commit: c3490fe
+Version:    2.4.7
+Git commit: c589a43
 Go version: go1.10.8
-Build time: 2020-04-21 20:15:04
+Build time: 2020-05-12 17:33:19
 OS/Arch:    linux/amd64
 ```
 
@@ -121,12 +121,12 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/03/31 17:53:44.317711 proxy.go:132: 2 circles loaded from file
-2020/03/31 17:53:44.317799 proxy.go:134: circle 0: 2 backends loaded
-2020/03/31 17:53:44.317804 proxy.go:134: circle 1: 2 backends loaded
-2020/03/31 17:53:44.317808 proxy.go:136: hash key: idx
-2020/03/31 17:53:44.317818 proxy.go:138: db list: [db1 db2]
-2020/03/31 17:53:44.319154 main.go:57: http service start, listen on :7076
+2020/05/12 17:53:44.317711 proxy.go:132: 2 circles loaded from file
+2020/05/12 17:53:44.317799 proxy.go:134: circle 0: 2 backends loaded
+2020/05/12 17:53:44.317804 proxy.go:134: circle 1: 2 backends loaded
+2020/05/12 17:53:44.317808 proxy.go:136: hash key: idx
+2020/05/12 17:53:44.317818 proxy.go:138: db list: [db1 db2]
+2020/05/12 17:53:44.319154 main.go:57: http service start, listen on :7076
 ```
 
 ## 配置
@@ -181,6 +181,10 @@ $ ./influx-proxy -config proxy.json
     "vnode_size": 256,
     "flush_size": 10000,
     "flush_time": 1,
+    "check_interval": 1,
+    "rewrite_interval": 10,
+    "write_timeout": 10,
+    "idle_timeout": 10,
     "log_enabled": false,
     "username": "",
     "password": "",
@@ -221,6 +225,10 @@ $ ./influx-proxy -config proxy.json
 - `vnode_size`: 一致性哈希环的虚拟节点数量，默认为 `256`
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
+- `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
+- `rewrite_interval`: 向 influxdb 后端实例重写缓存失败数据的间隔时间，默认为 `10` 秒
+- `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
+- `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
 - `log_enabled`: 是否开启 debug 日志信息用于故障排查，默认为 `false`
 - `username`: proxy 的认证用户，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
 - `password`: proxy 的认证密码，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
@@ -261,7 +269,7 @@ $ ./influx-proxy -config proxy.json
 
 ### InfluxDB-Java 使用规范
 
-Java client for InfluxDB：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，使用示例如下，兼容 influx-proxy 和 influxdb 查询：
+InfluxDB Java 客户端：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，使用示例如下，兼容 influx-proxy 和 influxdb 查询：
 
 [[image/java-code.png]]
 
@@ -334,7 +342,7 @@ Query(final String command, final String database, final boolean requiresPost)
 
 #### 版本要求
 
-- 支持 InfluxDB 1.2 - 1.7，建议使用 1.6+，支持更好基于磁盘的时序数据索引
+- 支持 InfluxDB 1.2 - 1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
 - 理论上支持 InfluxDB 1.0 - 1.1，未测试
 - InfluxDB 2.0 beta，尚未测试
 
@@ -405,7 +413,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ### 最新版本
 
-最新稳定版本为 v2.4.6，适用于生产环境，更新日志见后面章节[更新日志](#更新日志)
+最新稳定版本为 v2.4.7，适用于生产环境，更新日志见后面章节[更新日志](#更新日志)
 
 ### 版本升级
 
@@ -422,12 +430,16 @@ INFLUXDB_LOGGING_LEVEL=info
   - `proxy_username` 变更为 `username`
   - `proxy_password` 变更为 `password`
   - 新增 `mlog_dir`，支持 rebalance、recovery 和 resync 的迁移日志目录配置
-  - 新增 `hash_key` 配置，配置说明见配置[字段说明](#字段说明)
-  - 新增 `log_enabled` 配置，支持输出 debug 日志信息用于故障排查
+  - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
+  - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
+  - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
+  - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
+  - 新增 `idle_timeout`，支持配置服务器 keep-alives 等待的超时时间
+  - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
   - 新增 `auth_secure`，支持认证加密配置，不启用则使用明文认证的用户和密码
   - 新增 `https_enabled`、`https_cert`、`https_key`，支持 https 配置
 - `db_list`：访问 influxdb 实例，执行 `show databases` 查看数据库列表，更新到 db_list
-- `hash_key`：修改为 `url`
+- `hash_key`：修改为 `url`，保证老版本兼容性
 - `auth_secure`：若开启了加密认证，需要修改为 `true`
 - `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
   - 加密方法见后面章节 [HTTP 接口](#http-接口) `/encrypt` 说明
@@ -489,6 +501,8 @@ INFLUXDB_LOGGING_LEVEL=info
     - **支持特性**：支持指定 measurements 列表或范围导出
       - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
       - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
+      - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
+      - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
     - **存在问题**：`influx-tool` 目前还是基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
 
 ### 故障恢复
@@ -613,11 +627,15 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 优化 json 处理性能
 > - 处理数据写入、查询、缓存失败数据重写时，支持更多日志输出
 > - 重构缓存失败数据重写代码逻辑
-> - db 禁止访问时，输出 db 日志信息
+> - 优化 db 检查，db 禁止访问时，输出 db 日志信息
 > - 支持写入数据时提前检查不合法的数据，并输出数据日志信息
 > - 配置文件 proxy.json 变更：
->   - 新增 `hash_key` 配置，配置说明见配置[字段说明](#字段说明)
->   - 新增 `log_enabled` 配置，支持输出 debug 日志信息用于故障排查
+>   - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
+>   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
+>   - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
+>   - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
+>   - 新增 `idle_timeout`，支持配置服务器 keep-alives 等待的超时时间
+>   - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
 > - 支持对 proxy.json 未配置项设置默认值，默认值说明见配置[字段说明](#字段说明)
 > - 支持对 influxdb 实例配置进行检查校验
 > - 支持 http 接口 `/health` 查询所有 influxdb 实例的负载健康状态
@@ -628,11 +646,18 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 设置和查询迁移状态标志接口 `/migrating` 变更为 `/migrate/state`
 > - 修复多个 influx-proxy 部署时，rebalance、recovery、resync、clear 状态不一致的问题
 > - 对所有 http 接口添加认证检查，除了接口 `/ping`、`/encrypt` 和 `/decrypt`
-> - 优化所有 http 接口 method 和 认证检查的代码，提升代码复用性
+> - 优化所有 http 接口 method 和 auth 检查的代码，提升代码复用性
 > - 完全优化认证加密代码，修改加密密钥
 > - 修复写数据被丢弃的罕见问题：数据没有时间戳、precision 参数不是 ns 的情况
 > - 支持查询语句 `drop database`、`drop series from` 和 `on clause`
 > - 重构 query 代码逻辑，移除正则表达式匹配查询语句的代码，提升查询性能
+> - 优化读写请求错误时的错误信息返回，支持 influxdb shell 正确显示错误信息
+> - 修复重写老版本缓存的失败数据时导致 index out of range 的问题
+> - 支持重启后对已缓存的失败数据进行重写
+> - 支持配置文件配置项检查
+> - 优化读写请求的日志输出
+> - 修复重写缓存失败数据时，db 名称包含转义字符的问题
+> - 迁移数据时支持 field 中包含多种数据类型的情况
 
 ### 演进路线
 
@@ -644,7 +669,7 @@ INFLUXDB_LOGGING_LEVEL=info
 > 计划将 influx-proxy 分离为两部分：
 >
 > - 核心程序：influx-proxy，基于一致性哈希的高可用集群代理程序，无明显 Bug 且易于维护
-> - 配套工具：influx-tool，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，低频操作工具，与 influx-proxy 解耦
+> - 配套工具：influx-tool，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
 
 ## HTTP 接口
 
@@ -693,7 +718,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.6
+X-Influxdb-Version: 2.4.7
 Date: Wed, 01 Apr 2020 09:23:39 GMT
 ```
 
@@ -792,7 +817,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.6
+X-Influxdb-Version: 2.4.7
 Date: Wed, 01 Apr 2020 09:54:33 GMT
 ```
 
@@ -802,7 +827,7 @@ Date: Wed, 01 Apr 2020 09:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.6
+X-Influxdb-Version: 2.4.7
 Date: Wed, 01 Apr 2020 09:54:57 GMT
 ```
 
@@ -812,7 +837,7 @@ Date: Wed, 01 Apr 2020 09:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.6
+X-Influxdb-Version: 2.4.7
 Date: Wed, 01 Apr 2020 09:59:21 GMT
 ```
 
