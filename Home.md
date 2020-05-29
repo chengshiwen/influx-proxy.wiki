@@ -102,8 +102,9 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 $ ./influx-proxy -h
 Usage of ./influx-proxy:
   -config string
-    	proxy config file (default "proxy.json")
+      proxy config file (default "proxy.json")
   -version
+      proxy version
 ```
 
 版本信息显示：
