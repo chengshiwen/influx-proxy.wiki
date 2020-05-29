@@ -977,7 +977,7 @@ GET http://127.0.0.1:7076/encrypt
 #### 示例
 
 ```bash
-$ curl 'http://127.0.0.1:7076/encrypt?msg=admin'
+$ curl -G 'http://127.0.0.1:7076/encrypt' --data-urlencode 'msg=admin'
 
 YgvEyuPZlDYAH8sGDkC!Ag
 ```
