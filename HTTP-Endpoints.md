@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.4.7
+# HTTP Endpoints v2.5.3
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -13,13 +13,13 @@ The Influx Proxy API provides a simple way to interact with the influx proxy ser
 | [/replica](#replica-http-endpoint) | Use `/replica` to query replica backends with database and measurement. |
 | [/encrypt](#encrypt-http-endpoint) | Use `/encrypt` to encrypt plain username and password. |
 | [/decrypt](#decrypt-http-endpoint) | Use `/decrypt` to decrypt ciphered username and password. |
-| [/migrate/state](#migratestate-http-endpoint) | Use `/migrate/state` to get or set migration state. |
-| [/migrate/stats](#migratestats-http-endpoint) | Use `/migrate/stats` to query migration stats when migrating. |
 | [/rebalance](#rebalance-http-endpoint) | Use `/rebalance` to rebalance measurements of specific circle. |
 | [/recovery](#recovery-http-endpoint) | Use `/recovery` to recovery measurements from one circle to another circle. |
 | [/resync](#resync-http-endpoint) | Use `/resync` to resync measurements with each other. |
-| [/clear](#clear-http-endpoint) | Use `/clear` to clear misplaced measurements of specific circle. |
-| [/debug/pprof](#debugpprof-http-endpoint) | Use `/debug/pprof` to generate profiles for troubleshooting.  |
+| [/cleanup](#cleanup-http-endpoint) | Use `/cleanup` to cleanup misplaced measurements of specific circle. |
+| [/transfer/state](#transferstate-http-endpoint) | Use `/transfer/state` to get or set transfer state. |
+| [/transfer/stats](#transferstats-http-endpoint) | Use `/transfer/stats` to query transfer stats when transferring. |
+| [/debug/pprof](#debugpprof-http-endpoint) | Use `/debug/pprof` to generate profiles for troubleshooting. |
 
 The following sections assume your InfluxDB Proxy instance is running on `127.0.0.1:7076` and HTTPS is not enabled.
 
@@ -27,21 +27,21 @@ The following sections assume your InfluxDB Proxy instance is running on `127.0.
 
 official reference:
 
-* [/ping HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#ping-http-endpoint)
+* [/ping HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#ping-http-endpoint)
 
 ### `/query` HTTP endpoint
 
 official reference:
 
-* [/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#query-http-endpoint)
-* [Querying data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.7/guides/querying_data/)
+* [/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#query-http-endpoint)
+* [Querying data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.8/guides/querying_data/)
 
 ### `/write` HTTP endpoint
 
 official reference:
 
-* [/write HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#write-http-endpoint)
-* [Writing data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.7/guides/writing_data/)
+* [/write HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#write-http-endpoint)
+* [Writing data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.8/guides/writing_data/)
 
 ### `/health` HTTP endpoint
 
@@ -70,7 +70,9 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
             {
                 "active": true,
                 "backlog": false,
-                "load": {
+                "name": "influxdb-1-1",
+                "rewrite": false,
+                "stats": {
                     "db1": {
                         "incorrect": 0,
                         "inplace": 2,
@@ -78,28 +80,31 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
                     },
                     "db2": {
                         "incorrect": 0,
-                        "inplace": 1,
-                        "measurements": 1
+                        "inplace": 4,
+                        "measurements": 4
                     }
                 },
-                "name": "influxdb-1-1",
-                "rewrite": false,
                 "url": "http://127.0.0.1:8086"
             }
         ],
-        "circle": "circle-1"
-    }
+        "circle": {
+            "id": 0,
+            "name": "circle-1",
+            "write_only": false
+        }
+    },
+    ...
 ]
 ```
 
-Field description:
+Field description of backends:
 
 - name: influxdb name
 - url: influxdb url
 - active: whether the influxdb is running
 - backlog: is there failed data in the cache file to influxdb
 - rewrite: whether the cache data is being rewritten to influxdb
-- load: influxdb load status
+- stats: influxdb stats of databases
   - db: influxdb database
     - incorrect: number of measurements which should not be stored on this influxdb
       - it's healthy when incorrect equals 0
@@ -134,14 +139,24 @@ $ curl 'http://127.0.0.1:7076/replica?db=db1&meas=cpu1&pretty=true'
 
 [
     {
-        "circle": "circle-1",
-        "name": "influxdb-1-1",
-        "url": "http://127.0.0.1:8086"
+        "backend": {
+            "name": "influxdb-1-2",
+            "url": "http://127.0.0.1:8087"
+        },
+        "circle": {
+            "id": 0,
+            "name": "circle-1"
+        }
     },
     {
-        "circle": "circle-2",
-        "name": "influxdb-2-2",
-        "url": "http://127.0.0.1:8089"
+        "backend": {
+            "name": "influxdb-2-2",
+            "url": "http://127.0.0.1:8089"
+        },
+        "circle": {
+            "id": 1,
+            "name": "circle-2"
+        }
     }
 ]
 ```
@@ -158,12 +173,12 @@ GET http://127.0.0.1:7076/encrypt
 
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
-| msg=\<message> | Required | The plain message to encrypt. |
+| text=\<text> | Required | The plain text to encrypt. |
 
 #### Example
 
 ```bash
-$ curl -G 'http://127.0.0.1:7076/encrypt' --data-urlencode 'msg=admin'
+$ curl -G 'http://127.0.0.1:7076/encrypt' --data-urlencode 'text=admin'
 
 YgvEyuPZlDYAH8sGDkC!Ag
 ```
@@ -181,128 +196,14 @@ GET http://127.0.0.1:7076/decrypt
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
 | key=\<key> | Required | The key to encrypt and decrypt, default is consistentcipher. |
-| msg=\<message> | Required | The ciphered message to decrypt. |
+| text=\<text> | Required | The ciphered text to decrypt. |
 
 #### Example
 
 ```bash
-$ curl 'http://127.0.0.1:7076/decrypt?key=consistentcipher&msg=YgvEyuPZlDYAH8sGDkC!Ag'
+$ curl 'http://127.0.0.1:7076/decrypt?key=consistentcipher&text=YgvEyuPZlDYAH8sGDkC!Ag'
 
 admin
-```
-
-### `/migrate/state` HTTP endpoint
-
-#### Definition
-
-```
-GET http://127.0.0.1:7076/migrate/state
-```
-
-```
-POST http://127.0.0.1:7076/migrate/state
-```
-
-#### Query string parameters
-
-| Query String Parameter | Optional/Required | Description |
-| :--------------------- | :---------------- |:---------- |
-| resyncing=true | Optional | Set resyncing state of proxy. |
-| circle_id=0 | Optional | Circle index to set migrating state, started from 0. |
-| migrating=false | Optional | Set migrating state of circle specified by circle_id. |
-| pretty=true | Optional | Enables pretty-printed JSON output. |
-| u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
-| p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
-
-#### Example
-
-Get migration state
-
-```bash
-$ curl 'http://127.0.0.1:7076/migrate/state?pretty=true'
-
-{
-    "circles": [
-        {
-            "circle_id": 0,
-            "circle_name": "circle-1",
-            "is_migrating": false
-        },
-        {
-            "circle_id": 1,
-            "circle_name": "circle-2",
-            "is_migrating": false
-        }
-    ],
-    "is_resyncing": false
-}
-```
-
-Set resyncing state of proxy
-
-```bash
-$ curl -X POST 'http://127.0.0.1:7076/migrate/state?resyncing=true&pretty=true'
-
-{
-    "resyncing": true
-}
-```
-
-Set migrating state of circle 0
-
-```bash
-$ curl -X POST 'http://127.0.0.1:7076/migrate/state?circle_id=0&migrating=true&pretty=true'
-
-{
-    "circle": {
-        "circle_id": 0,
-        "circle_name": "circle-1",
-        "is_migrating": true
-    }
-}
-```
-
-### `/migrate/stats` HTTP endpoint
-
-#### Definition
-
-```
-GET http://127.0.0.1:7076/migrate/stats
-```
-
-#### Query string parameters
-
-| Query String Parameter | Optional/Required | Description |
-| :--------------------- | :---------------- |:---------- |
-| circle_id=0 | Required | Circle index started from 0. |
-| type=\<type> | Required | Stats type, valid options are rebalance, recovery, resync or clear. |
-| pretty=true | Optional | Enables pretty-printed JSON output. |
-| u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
-| p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
-
-#### Example
-
-```bash
-$ curl 'http://127.0.0.1:7076/migrate/stats?circle_id=0&type=rebalance&pretty=true'
-
-{
-    "http://127.0.0.1:8086": {
-        "database_total": 0,
-        "database_done": 0,
-        "measurement_total": 0,
-        "measurement_done": 0,
-        "migrate_count": 0,
-        "inplace_count": 0
-    },
-    "http://127.0.0.1:8087": {
-        "database_total": 0,
-        "database_done": 0,
-        "measurement_total": 0,
-        "measurement_done": 0,
-        "migrate_count": 0,
-        "inplace_count": 0
-    }
-}
 ```
 
 ### `/rebalance` HTTP endpoint
@@ -319,9 +220,11 @@ POST http://127.0.0.1:7076/rebalance
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | Required | Circle index started from 0. |
 | operation=\<operation> | Required | Operation type, valid options are add or rm. |
-| db=\<db_list> | Optional | database list split by ',' while using all databases if empty. |
-| cpus=1 | Optional | Migration max cpus, default is 1. |
-| ha_addrs=\<ha_addrs> | Optional if only one InfluxDB Proxy instance is running | High available addrs of all running InfluxDB Proxy for two instances at least. |
+| dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
+| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
+| batch=25000 | Optional | Write batch when transfer, default is 25000. |
+| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
 
@@ -336,7 +239,8 @@ Json body for describing backends to remove, required when operation is rm
             "name": "influxdb-1-2",
             "url": "http://127.0.0.1:8087",
             "username": "",
-            "password": ""
+            "password": "",
+            "auth_secure": false
         }
     ]
 }
@@ -355,14 +259,15 @@ accepted
 Rebalance measurements of circle specified by circle_id after removing backends, if there is only one running InfluxDB Proxy instances
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&cpus=2' -H 'Content-Type: application/json' -d \
+$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=2' -H 'Content-Type: application/json' -d \
 '{
     "backends": [
         {
             "name": "influxdb-1-2",
             "url": "http://127.0.0.1:8087",
             "username": "",
-            "password": ""
+            "password": "",
+            "auth_secure": false
         }
     ]
 }'
@@ -384,10 +289,12 @@ POST http://127.0.0.1:7076/recovery
 | :--------------------- | :---------------- |:---------- |
 | from_circle_id=0 | Required | From circle index started from 0. |
 | to_circle_id=1 | Required | To circle index started from 0. |
-| backend_urls=\<backend_urls> | Optional | backend urls to recovery split by ',' while using all backends of circle specified by to_circle_id if empty. |
-| db=\<db_list> | Optional | database list split by ',' while using all databases if empty. |
-| cpus=1 | Optional | Migration max cpus, default is 1. |
-| ha_addrs=\<ha_addrs> | Optional if only one InfluxDB Proxy instance is running | High available addrs of all running InfluxDB Proxy for two instances at least. |
+| backend_urls=\<backend_urls> | Optional | Comma-separated backend urls to recovery while using all backends of circle specified by to_circle_id if empty. |
+| dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
+| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
+| batch=25000 | Optional | Write batch when transfer, default is 25000. |
+| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
 
@@ -421,27 +328,29 @@ POST http://127.0.0.1:7076/resync
 
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
-| seconds=\<seconds> | Optional | Resync data for last seconds, default is 0 for all data. |
-| db=\<db_list> | Optional | database list split by ',' while using all databases if empty. |
-| cpus=1 | Optional | Migration max cpus, default is 1. |
-| ha_addrs=\<ha_addrs> | Optional if only one InfluxDB Proxy instance is running | High available addrs of all running InfluxDB Proxy for two instances at least. |
+| tick=\<tick> | Optional | Resync data from a 10-digital unix time, default is 0 for all data. |
+| dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
+| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
+| batch=25000 | Optional | Write batch when transfer, default is 25000. |
+| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
 
 #### Example
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/resync?cpus=2'
+$ curl -X POST 'http://127.0.0.1:7076/resync?worker=2'
 
 accepted
 ```
 
-### `/clear` HTTP endpoint
+### `/cleanup` HTTP endpoint
 
 #### Definition
 
 ```
-POST http://127.0.0.1:7076/clear
+POST http://127.0.0.1:7076/cleanup
 ```
 
 #### Query string parameters
@@ -449,21 +358,137 @@ POST http://127.0.0.1:7076/clear
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | Required | Circle index started from 0. |
-| cpus=1 | Optional | Migration max cpus, default is 1. |
-| ha_addrs=\<ha_addrs> | Optional if only one InfluxDB Proxy instance is running | High available addrs of all running InfluxDB Proxy for two instances at least. |
+| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
+| batch=25000 | Optional | Write batch when transfer, default is 25000. |
+| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
 
 #### Example
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/clear?circle_id=0&cpus=2'
+$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=2'
 
 accepted
+```
+
+### `/transfer/state` HTTP endpoint
+
+#### Definition
+
+```
+GET http://127.0.0.1:7076/transfer/state
+```
+
+```
+POST http://127.0.0.1:7076/transfer/state
+```
+
+#### Query string parameters
+
+| Query String Parameter | Optional/Required | Description |
+| :--------------------- | :---------------- |:---------- |
+| resyncing=true | Optional | Set resyncing state of proxy. |
+| circle_id=0 | Optional | Circle index to set transferring state, started from 0. |
+| transferring=false | Optional | Set transferring state of circle specified by circle_id. |
+| pretty=true | Optional | Enables pretty-printed JSON output. |
+| u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
+| p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
+
+#### Example
+
+Get transfer state
+
+```bash
+$ curl 'http://127.0.0.1:7076/transfer/state?pretty=true'
+
+{
+    "circles": [
+        {
+            "id": 0,
+            "name": "circle-1",
+            "transferring": false
+        },
+        {
+            "id": 1,
+            "name": "circle-2",
+            "transferring": false
+        }
+    ],
+    "resyncing": false
+}
+```
+
+Set resyncing state of proxy
+
+```bash
+$ curl -X POST 'http://127.0.0.1:7076/transfer/state?resyncing=true&pretty=true'
+
+{
+    "resyncing": true
+}
+```
+
+Set transferring state of circle 0
+
+```bash
+$ curl -X POST 'http://127.0.0.1:7076/transfer/state?circle_id=0&transferring=true&pretty=true'
+
+{
+    "circle": {
+        "id": 0,
+        "name": "circle-1",
+        "transferring": true
+    }
+}
+```
+
+### `/transfer/stats` HTTP endpoint
+
+#### Definition
+
+```
+GET http://127.0.0.1:7076/transfer/stats
+```
+
+#### Query string parameters
+
+| Query String Parameter | Optional/Required | Description |
+| :--------------------- | :---------------- |:---------- |
+| circle_id=0 | Required | Circle index started from 0. |
+| type=\<type> | Required | Stats type, valid options are rebalance, recovery, resync or cleanup. |
+| pretty=true | Optional | Enables pretty-printed JSON output. |
+| u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
+| p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
+
+#### Example
+
+```bash
+$ curl 'http://127.0.0.1:7076/transfer/stats?circle_id=0&type=rebalance&pretty=true'
+
+{
+    "http://127.0.0.1:8086": {
+        "database_total": 0,
+        "database_done": 0,
+        "measurement_total": 0,
+        "measurement_done": 0,
+        "transfer_count": 0,
+        "inplace_count": 0
+    },
+    "http://127.0.0.1:8087": {
+        "database_total": 0,
+        "database_done": 0,
+        "measurement_total": 0,
+        "measurement_done": 0,
+        "transfer_count": 0,
+        "inplace_count": 0
+    }
+}
 ```
 
 ### `/debug/pprof` HTTP endpoint
 
 official reference:
 
-* [/debug/pprof HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#debug-pprof-http-endpoint)
+* [/debug/pprof HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#debug-pprof-http-endpoint)
