@@ -220,15 +220,15 @@ $ ./influx-proxy -config proxy.json
     - `username`: 实例认证用户，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
     - `password`: 实例认证密码，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
     - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的文字，默认为 `false`
-      - v2.5.0 开始新增该字段
 - `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
 - `db_list`: 允许访问的 db 列表，空表示不限制 db 访问，默认为 `[]`
 - `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
 - `tlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清理的日志目录，默认为 `log`
 - `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
-  - 版本情况详见[版本升级](#版本升级)
   - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
   - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
+  - 扩展索引 `exi` 是 索引 `idx` 的扩展版，v2.5.3 开始支持，一个 circle 中的 influxdb 实例数量大于 10 时建议使用 `exi`
+  - 版本兼容情况详见[版本升级](#版本升级)
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
@@ -441,7 +441,7 @@ INFLUXDB_LOGGING_LEVEL=info
     > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
     > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url`
     > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
-    >   - **老版本升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
+    >   - **老版本升级务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
   - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
   - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
@@ -461,8 +461,8 @@ INFLUXDB_LOGGING_LEVEL=info
 - `proxy.json`：对应字段修改适配到最新版本
   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
     > - v2.5.0 开始新增该字段，用于独立配置是否启用认证加密，老版本升级务必注意
-  - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
-    > - v2.5.3 开始支持
+  - `hash_key`：v2.4 升级到 v2.5 保持 `idx` 即可
+    > - v2.5.3 开始支持 `exi`，一个 circle 中的 influxdb 实例数量大于 10 时建议 `exi`
   - 移除 `vnode_size`
   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
   - 变更 `mlog_dir` 为 `tlog_dir`
@@ -566,7 +566,7 @@ INFLUXDB_LOGGING_LEVEL=info
 - 根据 [接口 /cleanup](#接口-cleanup) 进行相关操作
 - 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据清理进度统计信息
 - **备注**：cleanup 操作只针对指定 circle 进行错误数据清理
-- **备注**：被缩容移除的机器，在确认无误后直接进行数据文件删除或者回收即可，不适用 cleanup 操作
+- **备注**：被缩容移除的机器，在确认无误后直接删除数据文件或者回收即可，不适用 cleanup 操作
 
 ## 更新日志
 
@@ -714,6 +714,7 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 修复 field 中字符串包含反斜杠 "\\" 导致无法写入的问题
 >   - 修复重新平衡、故障恢复、数据同步等迁移操作不支持包含双引号的 measurement
 >   - 统一优化错误信息的返回格式为 json
+>   - 优化日志输出，增加启动版本信息显示
 >   - 重新平衡、故障恢复、数据同步等迁移操作支持错误重试，最多 10 次
 >   - 代码、结构调整优化，逻辑、结构更清晰
 > - 重命名 http 接口：
