@@ -729,8 +729,8 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - `/recovery`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [接口 /recovery](#接口-recovery)
 >   - `/resync`：请求参数 seconds、db、cpus 分别变更为 tick、dbs、worker，新增 batch、limit，详见 [接口 /resync](#接口-resync)
 >   - `/cleanup`：请求参数 cpus 变更为 worker，新增 batch、limit，详见 [接口 /cleanup](#接口-cleanup)
->   - `/migrate/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [接口 /transfer/state](#接口-transferstate)
->   - `/migrate/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
+>   - `/transfer/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [接口 /transfer/state](#接口-transferstate)
+>   - `/transfer/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
 
 ### 演进路线
 
