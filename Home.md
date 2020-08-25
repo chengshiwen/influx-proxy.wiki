@@ -227,11 +227,6 @@ $ ./influx-proxy -config proxy.json
 - `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
   > - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
   > - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
-  > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
-  > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url` 
-  > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
-  >   - **老版本升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
-  > - v2.5.3 开始，hash_key 支持 `exi`
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
@@ -441,6 +436,10 @@ INFLUXDB_LOGGING_LEVEL=info
   - 变更 `proxy_password` 为 `password`
   - 新增 `mlog_dir`，支持 rebalance、recovery 和 resync 的迁移日志目录配置
   - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
+    > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
+    > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url`
+    > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
+    >   - **老版本升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
   - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
   - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
@@ -449,16 +448,19 @@ INFLUXDB_LOGGING_LEVEL=info
   - 新增 `auth_secure`，支持认证加密配置，不启用则使用明文认证的用户和密码
   - 新增 `https_enabled`、`https_cert`、`https_key`，支持 https 配置
 - `db_list`：访问 influxdb 实例，执行 `show databases` 查看数据库列表，更新到 db_list
-- `hash_key`：修改为 `url`，保证老版本兼容性
+- `hash_key`：v2.0-v2.3 升级到 v2.4 需要修改为 `url`，保证老版本兼容性
+  - 直接部署 v2.4.4+ 使用 `idx` 默认值即可
 - `auth_secure`：若开启了加密认证，需要修改为 `true`
 - `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
-  - 加密方法详见 [/encrypt 接口](#接口-encrypt) 说明
+  - 加密方法详见 [接口 /encrypt](#接口-encrypt) 说明
 
 #### v2.4 升级到 v2.5
 
 - `proxy.json`：对应字段修改适配到最新版本
   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
+    > - v2.5.0 开始新增该字段，用于独立配置是否启用认证加密，老版本升级务必注意
   - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
+    > - v2.5.3 开始支持
   - 移除 `vnode_size`
   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
   - 变更 `mlog_dir` 为 `tlog_dir`
@@ -517,9 +519,9 @@ INFLUXDB_LOGGING_LEVEL=info
 
 - 为了高可用性、不停机，扩缩容时请一个 circle 接一个 circle 进行操作
 - 修改 proxy.json，增删实例，配置为扩缩容后的目标配置，重新启动所有的 influx proxy
-- 根据 [/rebalance 接口](#接口-rebalance) 进行相关操作
+- 根据 [接口 /rebalance](#接口-rebalance) 进行相关操作
 - 指定的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
-- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询重新平衡进度统计信息
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询重新平衡进度统计信息
 - 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
@@ -540,9 +542,9 @@ INFLUXDB_LOGGING_LEVEL=info
 
 - 确定故障 circle 中需要恢复的 influxdb 实例列表
 - 修改 proxy.json，重新启动所有的 influx proxy
-- 根据 [/recovery 接口](#接口-recovery) 进行相关操作
+- 根据 [接口 /recovery](#接口-recovery) 进行相关操作
 - 故障恢复过程中，待恢复的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
-- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询故障恢复进度统计信息
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询故障恢复进度统计信息
 - 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
 - **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
 
@@ -551,16 +553,16 @@ INFLUXDB_LOGGING_LEVEL=info
 因为网络、磁盘等各种环境原因，可能会有极少概率出现各个 circle 数据不一致的情况、导致脏读问题，因此需要定期做数据同步，以达到数据一致性，实现方案是对所有 circle 的数据进行互相同步
 
 - 确定开始同步的时间点（10位时间戳），将同步此时间点及之后的数据
-- 根据 [/resync 接口](#接口-resync) 进行相关操作
-- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询数据同步进度统计信息
+- 根据 [接口 /resync](#接口-resync) 进行相关操作
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据同步进度统计信息
 - **备注**：resync 操作是所有 circle 直接互相同步数据的操作
 
 ### 数据清理
 
 扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清理，避免占用内存资源
 
-- 根据 [/cleanup 接口](#接口-cleanup) 进行相关操作
-- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询数据清理进度统计信息
+- 根据 [接口 /cleanup](#接口-cleanup) 进行相关操作
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据清理进度统计信息
 - **备注**：cleanup 操作只针对指定 circle 进行错误数据清理
 - **备注**：被缩容移除的机器，在确认无误后直接进行数据文件删除或者回收即可，不适用 cleanup 操作
 
@@ -717,16 +719,16 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 迁移进度统计信息查询接口 `/migrate/stats` 变更为 `/transfer/stats`
 >   - 设置和查询迁移状态标志接口 `/migrate/state` 变更为 `/transfer/state`
 > - 变更部分 http 接口的参数和返回：
->   - `/health`：返回 body 部分更新，详见 [/health](#接口-health)
->   - `/replica`：返回 body 部分更新，详见 [/replica](#接口-replica)
->   - `/encrypt`：请求参数 msg 变更为 text，详见 [/encrypt](#接口-encrypt)
->   - `/decrypt`：请求参数 msg 变更为 text，详见 [/decrypt](#接口-decrypt)
->   - `/rebalance`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [/rebalance](#接口-rebalance)
->   - `/recovery`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [/recovery](#接口-recovery)
->   - `/resync`：请求参数 seconds、db、cpus 分别变更为 tick、dbs、worker，新增 batch、limit，详见 [/resync](#接口-resync)
->   - `/cleanup`：请求参数 cpus 变更为 worker，新增 batch、limit，详见 [/cleanup](#接口-cleanup)
->   - `/migrate/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [/transfer/state](#接口-transferstate)
->   - `/migrate/stats`：返回 body 部分更新，详见 [/transfer/stats](#接口-transferstats)
+>   - `/health`：返回 body 部分更新，详见 [接口 /health](#接口-health)
+>   - `/replica`：返回 body 部分更新，详见 [接口 /replica](#接口-replica)
+>   - `/encrypt`：请求参数 msg 变更为 text，详见 [接口 /encrypt](#接口-encrypt)
+>   - `/decrypt`：请求参数 msg 变更为 text，详见 [接口 /decrypt](#接口-decrypt)
+>   - `/rebalance`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [接口 /rebalance](#接口-rebalance)
+>   - `/recovery`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [接口 /recovery](#接口-recovery)
+>   - `/resync`：请求参数 seconds、db、cpus 分别变更为 tick、dbs、worker，新增 batch、limit，详见 [接口 /resync](#接口-resync)
+>   - `/cleanup`：请求参数 cpus 变更为 worker，新增 batch、limit，详见 [接口 /cleanup](#接口-cleanup)
+>   - `/migrate/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [接口 /transfer/state](#接口-transferstate)
+>   - `/migrate/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
 
 ### 演进路线
 
