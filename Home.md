@@ -219,14 +219,16 @@ $ ./influx-proxy -config proxy.json
     - `url`: 实例 url，支持 https 协议，必填
     - `username`: 实例认证用户，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
     - `password`: 实例认证密码，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
-    - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
+    - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的文字，默认为 `false`
+      - v2.5.0 开始新增该字段
 - `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
 - `db_list`: 允许访问的 db 列表，空表示不限制 db 访问，默认为 `[]`
 - `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
 - `tlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清理的日志目录，默认为 `log`
 - `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
-  > - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
-  > - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
+  - 版本情况详见[版本升级](#版本升级)
+  - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
+  - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
