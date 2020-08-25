@@ -1,6 +1,6 @@
-# Influx Proxy 说明文档 v2.4.7
+# Influx Proxy 说明文档 v2.5.3
 
-Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了需要额外配置 KEYMAPS 、数据负载不均衡的问题。
+Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
 ## 目录
 
@@ -84,14 +84,15 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 过滤了部分危险的 influxql
 - 集群对上层客户端透明，如同单机 InfluxDB 访问
 - 支持写入失败时将数据缓存到文件，然后重写
+- 支持多个数据库的创建、存储和访问
 - 支持数据库分库存储，基于一致性哈希
-- 支持动态扩/缩容、故障恢复、数据同步等工具
+- 支持动态扩/缩容、故障恢复、数据同步、数据清理等功能
 - 部署简单，只有二进制程序和配置文件
 - 支持写数据时附带 precision 参数
-- 支持 influxdb-java, influxdb shell and grafana 接入
-- 支持认证和 https，支持 influxdb 认证和 https
+- 支持 influxdb-java, influxdb shell 和 grafana 接入
+- 支持认证和 https，支持 influxdb 的认证和 https
 - 支持认证信息加密
-- 支持 /health 负载健康状态查询
+- 支持 /health 健康状态查询
 - 支持数据库白名单限制
 - 支持 gzip
 - 支持版本信息显示
@@ -111,10 +112,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.4.7
-Git commit: 83b8c73
-Go version: go1.10.8
-Build time: 2020-05-12 18:53:29
+Version:    2.5.3
+Git commit: ea3657d
+Go version: go1.14.7
+Build time: 2020-08-24 17:27:50
 OS/Arch:    linux/amd64
 ```
 
@@ -122,12 +123,13 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/05/12 17:53:44.317711 proxy.go:132: 2 circles loaded from file
-2020/05/12 17:53:44.317799 proxy.go:134: circle 0: 2 backends loaded
-2020/05/12 17:53:44.317804 proxy.go:134: circle 1: 2 backends loaded
-2020/05/12 17:53:44.317808 proxy.go:136: hash key: idx
-2020/05/12 17:53:44.317818 proxy.go:138: db list: [db1 db2]
-2020/05/12 17:53:44.319154 main.go:57: http service start, listen on :7076
+2020/08/24 17:31:49.999690 main.go:48: version: 2.5.3, commit: ea3657d, build: 2020-08-24 18:40:28
+2020/08/24 17:31:49.999774 config.go:143: 2 circles loaded from file
+2020/08/24 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
+2020/08/24 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
+2020/08/24 17:31:49.999793 config.go:147: hash key: idx
+2020/08/24 17:31:49.999802 config.go:149: db list: [db1 db2]
+2020/08/24 17:31:50.000853 main.go:72: http service start, listen on :7076
 ```
 
 ## 配置
@@ -146,13 +148,15 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-1-1",
                     "url": "http://127.0.0.1:8086",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_secure": false
                 },
                 {
                     "name": "influxdb-1-2",
                     "url": "http://127.0.0.1:8087",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_secure": false
                 }
             ]
         },
@@ -163,13 +167,15 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-2-1",
                     "url": "http://127.0.0.1:8088",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_secure": false
                 },
                 {
                     "name": "influxdb-2-2",
                     "url": "http://127.0.0.1:8089",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_secure": false
                 }
             ]
         }
@@ -177,19 +183,20 @@ $ ./influx-proxy -config proxy.json
     "listen_addr": ":7076",
     "db_list": ["db1", "db2"],
     "data_dir": "data",
-    "mlog_dir": "log",
+    "tlog_dir": "log",
     "hash_key": "idx",
-    "vnode_size": 256,
     "flush_size": 10000,
     "flush_time": 1,
     "check_interval": 1,
     "rewrite_interval": 10,
+    "conn_pool_size": 20,
     "write_timeout": 10,
     "idle_timeout": 10,
-    "log_enabled": false,
     "username": "",
     "password": "",
     "auth_secure": false,
+    "write_tracing": false,
+    "query_tracing": false,
     "https_enabled": false,
     "https_cert": "",
     "https_key": ""
@@ -212,28 +219,31 @@ $ ./influx-proxy -config proxy.json
     - `url`: 实例 url，支持 https 协议，必填
     - `username`: 实例认证用户，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
     - `password`: 实例认证密码，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
-- `listen_addr`: proxy 监听地址： `ip:port`，一般不绑定 `ip`，默认为 `:7076`
+    - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
+- `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
 - `db_list`: 允许访问的 db 列表，空表示不限制 db 访问，默认为 `[]`
-- `data_dir`: 保存缓存数据的目录，存放 .dat 和 .rec 文件，默认为 `data`
-- `mlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清除的日志目录，默认为 `log`
-- `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`name` 或 `url`，分别使用 backend 实例的索引 index、name、url 的值进行 hash，默认值为 `idx`
+- `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
+- `tlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清理的日志目录，默认为 `log`
+- `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
   > - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
   > - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
   > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
   > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url` 
   > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
-  >   - **升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
-- `vnode_size`: 一致性哈希环的虚拟节点数量，默认为 `256`
+  >   - **老版本升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
+  > - v2.5.3 开始，hash_key 支持 `exi`
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
 - `rewrite_interval`: 向 influxdb 后端实例重写缓存失败数据的间隔时间，默认为 `10` 秒
+- `conn_pool_size`: 创建 influxdb 后端实例写入的连接池大小，默认为 `20`
 - `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
 - `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
-- `log_enabled`: 是否开启 debug 日志信息用于故障排查，默认为 `false`
 - `username`: proxy 的认证用户，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
 - `password`: proxy 的认证密码，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
 - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
+- `write_tracing`: 写入请求的日志开关，默认为 `false`
+- `query_tracing`: 查询请求的日志开关，默认为 `false`
 - `https_enabled`: 是否启用 https，默认为 `false`
 - `https_cert`: ssl 证书路径，`https_enabled` 开启后有效
 - `https_key`: ssl 私钥路径，`https_enabled` 开启后有效
@@ -280,7 +290,7 @@ InfluxDB Java 客户端：[influxdb-java](https://github.com/influxdata/influxdb
 Query(final String command, final String database, final boolean requiresPost)
 ```
 
-官方文档：[/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#query-http-endpoint)
+官方文档：[/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#query-http-endpoint)
 
 | 方法  | 查询类型 |
 | :---- | :--------- |
@@ -306,7 +316,7 @@ Query(final String command, final String database, final boolean requiresPost)
 
 #### 官方指南
 
-官方给出单机单节点 InfluxDB [性能测试数据参考](https://docs.influxdata.com/influxdb/v1.7/guides/hardware_sizing/#query-guidelines)：
+官方给出单机单节点 InfluxDB [性能测试数据参考](https://docs.influxdata.com/influxdb/v1.8/guides/hardware_sizing/#query-guidelines)：
 
 | CPU     | 内存      | IOPS     | 每秒写入 | 每秒查询* | 唯一series |
 | ------- | --------- | -------- | -------- | --------- | -------- |
@@ -336,14 +346,14 @@ Query(final String command, final String database, final boolean requiresPost)
 
 ### 运行方式
 
-- 二进制：通过 supervisord、systemd、upstart 管理
+- 二进制：通过 supervisord、systemd、upstart 等管理
 - docker/k8s：通过镜像部署，自带自启动、重启管理
 
 ### InfluxDB 部署
 
 #### 版本要求
 
-- 支持 InfluxDB 1.2 - 1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
+- 支持 InfluxDB 1.2+，建议使用 1.6+，支持更好基于磁盘的时序数据索引
 - InfluxDB 2.0 beta，尚未对接和测试
 
 #### 配置建议
@@ -360,9 +370,12 @@ wal-dir = "/var/lib/influxdb/wal" # 预写目录
 wal-fsync-delay = "10ms"          # SSD 设置为 0s，非 SSD 推荐设置为 0ms-100ms
 index-version = "tsi1"            # tsi1 磁盘索引，inmem 内存索引需要大量内存
 query-log-enabled = true          # 查询的日志，默认是 true
+cache-max-memory-size = "1g"      # 分片缓存写入的最大内存大小，默认是 1g
 [coordinator]
 write-timeout = "20s"             # 写入请求超时时间，默认为 10s
 [http]
+bind-address = ":8086"            # 绑定地址，需要绑定 ip:port 时使用
+auth-enabled = false              # 认证开关，默认是 false
 log-enabled = true                # http 请求日志，默认是 true
 [logging]
 level = "info"                    # 日志等级，error、warn、info(默认)、debug
@@ -378,7 +391,10 @@ INFLUXDB_DATA_WAL_DIR=/var/lib/influxdb/wal
 INFLUXDB_DATA_WAL_FSYNC_DELAY=10ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
 INFLUXDB_DATA_QUERY_LOG_ENABLED=true
+INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE=1g
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
+INFLUXDB_HTTP_BIND_ADDRESS=:8086
+INFLUXDB_HTTP_AUTH_ENABLED=false
 INFLUXDB_HTTP_LOG_ENABLED=true
 INFLUXDB_LOGGING_LEVEL=info
 ```
@@ -407,7 +423,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ### 最新版本
 
-最新稳定版本为 v2.4.7，适用于生产环境，更新日志见后面章节[更新日志](#更新日志)
+最新稳定版本为 v2.5.3，适用于生产环境，更新日志详见[更新日志](#更新日志)
 
 ### 版本升级
 
@@ -417,12 +433,12 @@ INFLUXDB_LOGGING_LEVEL=info
 - `proxy.json`：对应字段修改适配到最新版本
   - `circles` 配置增加字段 `name`
   - `backends` 移除 `cpu_core`
-  - `fail_data_dir` 变更为 `data_dir`
-  - `number_of_replicas` 变更为 `vnode_size`
-  - `backend_buffer_max_num` 变更为 `flush_size`
-  - `sync_data_time_out` 变更为 `flush_time`
-  - `proxy_username` 变更为 `username`
-  - `proxy_password` 变更为 `password`
+  - 变更 `fail_data_dir` 为 `data_dir`
+  - 变更 `number_of_replicas` 为 `vnode_size`
+  - 变更 `backend_buffer_max_num` 为 `flush_size`
+  - 变更 `sync_data_time_out` 为 `flush_time`
+  - 变更 `proxy_username` 为 `username`
+  - 变更 `proxy_password` 为 `password`
   - 新增 `mlog_dir`，支持 rebalance、recovery 和 resync 的迁移日志目录配置
   - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
@@ -436,7 +452,19 @@ INFLUXDB_LOGGING_LEVEL=info
 - `hash_key`：修改为 `url`，保证老版本兼容性
 - `auth_secure`：若开启了加密认证，需要修改为 `true`
 - `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
-  - 加密方法见后面章节 [HTTP 接口](#http-接口) `/encrypt` 说明
+  - 加密方法详见 [/encrypt 接口](#接口-encrypt) 说明
+
+#### v2.4 升级到 v2.5
+
+- `proxy.json`：对应字段修改适配到最新版本
+  - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
+  - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
+  - 移除 `vnode_size`
+  - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
+  - 变更 `mlog_dir` 为 `tlog_dir`
+  - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
+  - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
+  - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
 
 ## 常见问题
 
@@ -456,10 +484,17 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ### 高性能
 
-基于代理方案，数据处理操作较少
+基于代理方案，数据处理操作较少，写性能和读性能与 circles 的配置、数据特征(哈希分库)、查询语句等密切相关，基于 [influx-stress](https://github.com/chengshiwen/influx-stress) 和 [influxdb-comparisons](https://github.com/influxdata/influxdb-comparisons) 测试，得出
 
-- 写性能：约等于单个 circle 的所有 influxdb 实例的写入性能总和
-- 读性能：约等于所有 circle 的所有 influxdb 实例的查询性能总和
+最好情况：数据均匀划分到所有 influxdb 实例上
+
+- 写性能：约等于单个 circle 的所有 influxdb 实例的写入性能总和 * 90%
+- 读性能：约等于所有 circle 的所有 influxdb 实例的查询性能总和 * 90%
+
+最坏情况：数据全部划分到一个 influxdb 实例上
+
+- 写性能：约等于单个 circle 的一个 influxdb 实例的写入性能总和 * 90%
+- 读性能：约等于所有 circle 的一个 influxdb 实例的查询性能总和 * 90%
 
 ### 高可用
 
@@ -482,10 +517,10 @@ INFLUXDB_LOGGING_LEVEL=info
 
 - 为了高可用性、不停机，扩缩容时请一个 circle 接一个 circle 进行操作
 - 修改 proxy.json，增删实例，配置为扩缩容后的目标配置，重新启动所有的 influx proxy
-- 根据后面章节 [HTTP 接口](#http-接口) `/rebalance` 进行相关操作
+- 根据 [/rebalance 接口](#接口-rebalance) 进行相关操作
 - 指定的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
-- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询重新平衡进度统计信息
-- 扩容完成后，建议清除迁移之前的旧数据，参考[数据清除](#数据清除)
+- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询重新平衡进度统计信息
+- 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
 - **备注**：目前 rebalance 操作在面对大量数据时，迁移性能较低，花费时间较长，建议以下方案：
@@ -497,7 +532,7 @@ INFLUXDB_LOGGING_LEVEL=info
       - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
       - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
       - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
-    - **存在问题**：`influx-tool` 目前还是基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
+    - **存在问题**：`influx-tool` 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
 
 ### 故障恢复
 
@@ -505,9 +540,9 @@ INFLUXDB_LOGGING_LEVEL=info
 
 - 确定故障 circle 中需要恢复的 influxdb 实例列表
 - 修改 proxy.json，重新启动所有的 influx proxy
-- 根据后面章节 [HTTP 接口](#http-接口) `/recovery` 进行相关操作
+- 根据 [/recovery 接口](#接口-recovery) 进行相关操作
 - 故障恢复过程中，待恢复的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
-- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询故障恢复进度统计信息
+- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询故障恢复进度统计信息
 - 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
 - **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
 
@@ -515,19 +550,19 @@ INFLUXDB_LOGGING_LEVEL=info
 
 因为网络、磁盘等各种环境原因，可能会有极少概率出现各个 circle 数据不一致的情况、导致脏读问题，因此需要定期做数据同步，以达到数据一致性，实现方案是对所有 circle 的数据进行互相同步
 
-- 确定需要同步最近数据的时间时长，单位为秒
-- 根据后面章节 [HTTP 接口](#http-接口) `/resync` 进行相关操作
-- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询数据同步进度统计信息
+- 确定开始同步的时间点（10位时间戳），将同步此时间点及之后的数据
+- 根据 [/resync 接口](#接口-resync) 进行相关操作
+- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询数据同步进度统计信息
 - **备注**：resync 操作是所有 circle 直接互相同步数据的操作
 
-### 数据清除
+### 数据清理
 
-扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清除，避免占用内存资源
+扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清理，避免占用内存资源
 
-- 根据后面章节 [HTTP 接口](#http-接口) `/clear` 进行相关操作
-- 可以通过后面章节 [HTTP 接口](#http-接口) `/migrate/stats` 查询数据清除进度统计信息
-- **备注**：clear 操作只针对指定 circle 进行错误数据清除
-- **备注**：被缩容移除的机器，在确认无误后直接进行数据文件删除或者回收即可，不适用 clear 操作
+- 根据 [/cleanup 接口](#接口-cleanup) 进行相关操作
+- 可以通过 [/transfer/stats 接口](#接口-transferstats) 查询数据清理进度统计信息
+- **备注**：cleanup 操作只针对指定 circle 进行错误数据清理
+- **备注**：被缩容移除的机器，在确认无误后直接进行数据文件删除或者回收即可，不适用 cleanup 操作
 
 ## 更新日志
 
@@ -536,7 +571,7 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v2.0
 
 > - 2019 年 5 月 31 日发布，具备一致性哈希的基础读写功能，存在着较多 Bug
-> - 2020 年 2 月底之前，客户部署的一致性哈希 influx-proxy 版本均为该版本
+> - 2020 年 2 月底之前部署的一致性哈希 influx-proxy 版本均为该版本
 
 #### v2.0.2
 
@@ -604,7 +639,7 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 重命名部分 http 查询参数：如 circle_num 改为 circle_id，last_seconds 改为 seconds
 > - 修复查询数据时，当所有 circle 都不是健康运行的状态下导致进入死循环的问题
 > - 简化 rebalance、recovery 和 resync 相关代码
-> - 重构优化错误数据清除代码逻辑： clear
+> - 重构优化错误数据清理代码逻辑：clear
 > - 完全重构处理 influxdb 实例涉及数据写入、查询、缓存失败数据重写等代码逻辑
 > - 支持部分 influxdb 实例不可用时，返回相应错误信息显示
 > - 修复写入数据时，没有带时间戳导致各个 influxdb 实例写入系统时间不一致的问题
@@ -615,7 +650,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 > - 优化启动信息显示，避免 `read meta error: EOF` 误以为是错误日志
 > - 修复缩容时，旧 influxdb 实例有认证导致无法迁移数据的问题
-> - 修复错误数据清除 clear 操作代码中匿名函数传参不正确导致不能完整清除数据的问题
+> - 修复错误数据清理 clear 操作代码中匿名函数传参不正确导致不能完整清理数据的问题
 > - 修复迁移时可能会有个别数据未迁移的问题
 > - 修复删除语句处理不正确的问题：`delete from`、`drop measurement`
 > - 优化 json 处理性能
@@ -632,7 +667,7 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
 > - 支持对 proxy.json 未配置项设置默认值，默认值说明见配置[字段说明](#字段说明)
 > - 支持对 influxdb 实例配置进行检查校验
-> - 支持 http 接口 `/health` 查询所有 influxdb 实例的负载健康状态
+> - 支持 http 接口 `/health` 查询所有 influxdb 实例的健康状态
 > - 支持 http 接口 `/replica` 查询 db,measurement 对应数据存储的所有 influxdb 实例副本
 > - 支持所有 http 接口附带 pretty 参数，以美化的 json 格式输出
 > - 重命名 http 接口：
@@ -653,16 +688,53 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 修复重写缓存失败数据时，db 名称包含转义字符的问题
 > - 迁移数据时支持 field 中包含多种数据类型的情况
 
+#### v2.5
+
+> - 配置文件 proxy.json 变更：
+>   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
+>   - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
+>   - 移除 `vnode_size`
+>   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
+>   - 变更 `mlog_dir` 为 `tlog_dir`
+>   - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
+>   - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
+>   - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
+> - 提升性能：
+>   - 写入性能提升：移除互斥锁，添加协程池，关键函数性能优化
+>   - 查询性能提升：增加查询哈希的缓存，集群语句查询并发性能优化
+>   - 迁移性能提升：添加协程池，分批查询、多批并行写入性能优化
+>   - 更换高性能库：compress/gzip 更换为 klauspost/pgzip
+>   - 健康接口性能提升：并行查询性能优化
+> - 问题修复及优化：
+>   - 修复写入数据语句有前置空格导致无法写入的问题
+>   - 修复 field 中字符串包含反斜杠 "\" 导致无法写入的问题
+>   - 修复重新平衡、故障恢复、数据同步等迁移操作不支持包含双引号的 measurement
+>   - 统一优化错误信息的返回格式为 json
+>   - 重新平衡、故障恢复、数据同步等迁移操作支持错误重试，最多 10 次
+>   - 代码、结构调整优化，逻辑、结构更清晰
+> - 重命名 http 接口：
+>   - 数据清理接口 `/clear` 变更为 `/cleanup`
+>   - 迁移进度统计信息查询接口 `/migrate/stats` 变更为 `/transfer/stats`
+>   - 设置和查询迁移状态标志接口 `/migrate/state` 变更为 `/transfer/state`
+> - 变更部分 http 接口的参数和返回：
+>   - `/health`：返回 body 部分更新，详见 [/health](#接口-health)
+>   - `/replica`：返回 body 部分更新，详见 [/replica](#接口-replica)
+>   - `/encrypt`：请求参数 msg 变更为 text，详见 [/encrypt](#接口-encrypt)
+>   - `/decrypt`：请求参数 msg 变更为 text，详见 [/decrypt](#接口-decrypt)
+>   - `/rebalance`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [/rebalance](#接口-rebalance)
+>   - `/recovery`：请求参数 db、cpus 分别变更为 dbs、worker，新增 batch、limit，详见 [/recovery](#接口-recovery)
+>   - `/resync`：请求参数 seconds、db、cpus 分别变更为 tick、dbs、worker，新增 batch、limit，详见 [/resync](#接口-resync)
+>   - `/cleanup`：请求参数 cpus 变更为 worker，新增 batch、limit，详见 [/cleanup](#接口-cleanup)
+>   - `/migrate/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [/transfer/state](#接口-transferstate)
+>   - `/migrate/stats`：返回 body 部分更新，详见 [/transfer/stats](#接口-transferstats)
+
 ### 演进路线
 
-> - v2.3-v2.4 一半工作都是在解决优化 rebalance、recovery、resync 相关代码逻辑
-> - v2.4 重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 都是基于 http 接口进行数据并行查询和写入，面对大量数据时，迁移性能较低，花费时间较长
-
-#### v2.5
+#### v3.0
 
 > 计划将 influx-proxy 分离为两部分：
 >
-> - 核心程序：influx-proxy，基于一致性哈希的高可用集群代理程序，无明显 Bug 且易于维护
+> - 核心程序：influx-proxy，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
 > - 配套工具：influx-tool，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
 
 ## HTTP 接口
@@ -674,16 +746,16 @@ INFLUXDB_LOGGING_LEVEL=info
 | [/ping](#接口-ping) | 检查 influx proxy 实例的运行状态及版本信息 |
 | [/query](#接口-query) | 查询数据并管理 measurement 数据 |
 | [/write](#接口-write) | 写入数据到已存在的数据库中 |
-| [/health](#接口-health) | 查询所有 influxdb 实例的负载健康状态 |
+| [/health](#接口-health) | 查询所有 influxdb 实例的健康状态 |
 | [/replica](#接口-replica) | 查询 db,measurement 对应数据存储的所有 influxdb 实例副本 |
 | [/encrypt](#接口-encrypt) | 加密明文的用户和密码 |
 | [/decrypt](#接口-decrypt) | 解密加密的用户和密码 |
-| [/migrate/state](#接口-migratestate) | 查询和设置迁移状态标志 |
-| [/migrate/stats](#接口-migratestats) | 查询迁移进度状态统计 |
 | [/rebalance](#接口-rebalance) | 对指定的 circle 进行重新平衡 |
 | [/recovery](#接口-recovery) | 将指定 circle 的全量数据恢复到故障的 circle 的全部或部分实例 |
 | [/resync](#接口-resync) | 所有 circle 互相同步数据 |
-| [/clear](#接口-clear) | 对指定的 circle 中不该存储在对应实例的错误数据进行清除 |
+| [/cleanup](#接口-cleanup) | 对指定的 circle 中不该存储在对应实例的错误数据进行清理 |
+| [/transfer/state](#接口-transferstate) | 查询和设置迁移状态标志 |
+| [/transfer/stats](#接口-transferstats) | 查询迁移进度状态统计 |
 | [/debug/pprof](#接口-debugpprof) | 生成用于性能瓶颈排障定位的采样文件 |
 
 > 以下各节假定 influx proxy 实例在 127.0.0.1:7076 上运行，并且未启用 https
@@ -694,7 +766,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 #### 官方文档
 
-- [/ping HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#ping-http-endpoint)
+- [/ping HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#ping-http-endpoint)
 
 #### 定义
 
@@ -712,8 +784,8 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.7
-Date: Wed, 01 Apr 2020 09:23:39 GMT
+X-Influxdb-Version: 2.5.3
+Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
 ### 接口 `/query`
@@ -722,8 +794,8 @@ Date: Wed, 01 Apr 2020 09:23:39 GMT
 
 #### 官方文档
 
-- [/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#query-http-endpoint)
-- [Querying data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.7/guides/querying_data/)
+- [/query HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#query-http-endpoint)
+- [Querying data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.8/guides/querying_data/)
 
 #### 定义
 
@@ -785,8 +857,8 @@ $ curl -G 'http://127.0.0.1:7076/query?db=mydb&epoch=s&u=myuser&p=mypass' --data
 
 #### 官方文档
 
-- [/write HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#write-http-endpoint)
-- [Writing data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.7/guides/writing_data/)
+- [/write HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#write-http-endpoint)
+- [Writing data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.8/guides/writing_data/)
 
 #### 定义
 
@@ -811,8 +883,8 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.7
-Date: Wed, 01 Apr 2020 09:54:33 GMT
+X-Influxdb-Version: 2.5.3
+Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
 写一个点到数据库，附带认证信息
@@ -821,8 +893,8 @@ Date: Wed, 01 Apr 2020 09:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.7
-Date: Wed, 01 Apr 2020 09:54:57 GMT
+X-Influxdb-Version: 2.5.3
+Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
 从文件写多个点到数据库
@@ -831,8 +903,8 @@ Date: Wed, 01 Apr 2020 09:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.4.7
-Date: Wed, 01 Apr 2020 09:59:21 GMT
+X-Influxdb-Version: 2.5.3
+Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
  `data.txt` 示例数据如下，注意 `data.txt` 需要满足 [Line protocol 语法](#line-protocol-语法)
@@ -849,11 +921,11 @@ mymeas,mytag3=9 value=89 1463689710000000000
 <measurement>[,<tag_key>=<tag_value>[,<tag_key>=<tag_value>]] <field_key>=<field_value>[,<field_key>=<field_value>] [<timestamp>]
 ```
 
-官方文档：[Line protocol syntax](https://docs.influxdata.com/influxdb/v1.7/write_protocols/line_protocol_reference/#line-protocol-syntax)
+官方文档：[Line protocol syntax](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#line-protocol-syntax)
 
 ### 接口 `/health`
 
-查询所有 influxdb 实例的负载健康状态
+查询所有 influxdb 实例的健康状态
 
 #### 定义
 
@@ -880,7 +952,9 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
             {
                 "active": true,
                 "backlog": false,
-                "load": {
+                "name": "influxdb-1-1",
+                "rewrite": false,
+                "stats": {
                     "db1": {
                         "incorrect": 0,
                         "inplace": 2,
@@ -888,28 +962,31 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
                     },
                     "db2": {
                         "incorrect": 0,
-                        "inplace": 1,
-                        "measurements": 1
+                        "inplace": 4,
+                        "measurements": 4
                     }
                 },
-                "name": "influxdb-1-1",
-                "rewrite": false,
                 "url": "http://127.0.0.1:8086"
             }
         ],
-        "circle": "circle-1"
-    }
+        "circle": {
+            "id": 0,
+            "name": "circle-1",
+            "write_only": false
+        }
+    },
+    ...
 ]
 ```
 
-#### 负载健康状态说明
+#### backends 健康状态字段说明
 
 - **name**：influxdb 实例名称
 - **url**：influxdb 实例 url
 - **active**：influxdb 实例是否存活
 - **backlog**：influx-proxy 是否有 influxdb 实例堆积的缓存失败数据
 - **rewrite**：influx-proxy 是否正在重写缓存失败数据到相应的 influxdb 实例
-- **load**：influxdb 实例的负载健康状态
+- **stats**：influxdb 实例的健康状态统计
   - **db**：influxdb 实例上的 db 名称
     - **incorrect**：db 中不应该存储到本 influxdb 实例的 measurement 的数量
       - 导致原因：机器扩缩容、`hash_key` 发生变更、或 `hash_key` 对应键的值发生变更等
@@ -947,14 +1024,24 @@ $ curl 'http://127.0.0.1:7076/replica?db=db1&meas=cpu1&pretty=true'
 
 [
     {
-        "circle": "circle-1",
-        "name": "influxdb-1-1",
-        "url": "http://127.0.0.1:8086"
+        "backend": {
+            "name": "influxdb-1-2",
+            "url": "http://127.0.0.1:8087"
+        },
+        "circle": {
+            "id": 0,
+            "name": "circle-1"
+        }
     },
     {
-        "circle": "circle-2",
-        "name": "influxdb-2-2",
-        "url": "http://127.0.0.1:8089"
+        "backend": {
+            "name": "influxdb-2-2",
+            "url": "http://127.0.0.1:8089"
+        },
+        "circle": {
+            "id": 1,
+            "name": "circle-2"
+        }
     }
 ]
 ```
@@ -973,12 +1060,12 @@ GET http://127.0.0.1:7076/encrypt
 
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
-| msg=\<message> | 必须 | 需要加密的明文消息 |
+| text=\<text> | 必须 | 需要加密的明文文字 |
 
 #### 示例
 
 ```bash
-$ curl -G 'http://127.0.0.1:7076/encrypt' --data-urlencode 'msg=admin'
+$ curl -G 'http://127.0.0.1:7076/encrypt' --data-urlencode 'text=admin'
 
 YgvEyuPZlDYAH8sGDkC!Ag
 ```
@@ -998,132 +1085,14 @@ GET http://127.0.0.1:7076/decrypt
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
 | key=\<key> | 必须 | 用于加解密的密钥，默认是 consistentcipher |
-| msg=\<message> | 必须 | 需要解密的加密消息 |
+| text=\<text> | 必须 | 需要解密的加密文字 |
 
 #### 示例
 
 ```bash
-$ curl 'http://127.0.0.1:7076/decrypt?key=consistentcipher&msg=YgvEyuPZlDYAH8sGDkC!Ag'
+$ curl 'http://127.0.0.1:7076/decrypt?key=consistentcipher&text=YgvEyuPZlDYAH8sGDkC!Ag'
 
 admin
-```
-
-### `接口 /migrate/state`
-
-查询和设置迁移状态标志
-
-#### 定义
-
-```
-GET http://127.0.0.1:7076/migrate/state
-```
-
-```
-POST http://127.0.0.1:7076/migrate/state
-```
-
-#### 查询参数
-
-| 查询参数 | 可选/必须 | 描述 |
-| :--------------------- | :---------------- |:---------- |
-| resyncing=true | 可选 | 设置 influx proxy 是否正在互相同步数据的状态 |
-| circle_id=0 | 可选 | 设置 circle 是否正在迁移数据的状态的 circle id，从索引 0 开始 |
-| migrating=false | 可选 | 设置指定 circle 是否正在迁移的状态 |
-| pretty=true | 可选 | 以美化的 json 格式输出 |
-| u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
-| p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
-
-#### 示例
-
-查询迁移状态标志
-
-```bash
-$ curl 'http://127.0.0.1:7076/migrate/state?pretty=true'
-
-{
-    "circles": [
-        {
-            "circle_id": 0,
-            "circle_name": "circle-1",
-            "is_migrating": false
-        },
-        {
-            "circle_id": 1,
-            "circle_name": "circle-2",
-            "is_migrating": false
-        }
-    ],
-    "is_resyncing": false
-}
-```
-
-设置 influx proxy 正在互相同步数据
-
-```bash
-$ curl -X POST 'http://127.0.0.1:7076/migrate/state?resyncing=true&pretty=true'
-
-{
-    "resyncing": true
-}
-```
-
-设置 circle 0 正在迁移数据
-
-```bash
-$ curl -X POST 'http://127.0.0.1:7076/migrate/state?circle_id=0&migrating=true&pretty=true'
-
-{
-    "circle": {
-        "circle_id": 0,
-        "circle_name": "circle-1",
-        "is_migrating": true
-    }
-}
-```
-
-### 接口 `/migrate/stats`
-
-查询迁移进度统计信息
-
-#### 定义
-
-```
-GET http://127.0.0.1:7076/migrate/stats
-```
-
-#### 查询参数
-
-| 查询参数 | 可选/必须 | 描述 |
-| :--------------------- | :---------------- |:---------- |
-| circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
-| type=\<type> | 必须 | 状态统计类型，可选值为  rebalance、recovery、resync 或 clear |
-| pretty=true | 可选 | 以美化的 json 格式输出 |
-| u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
-| p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
-
-#### 示例
-
-```bash
-$ curl 'http://127.0.0.1:7076/migrate/stats?circle_id=0&type=rebalance&pretty=true'
-
-{
-    "http://127.0.0.1:8086": {
-        "database_total": 0,
-        "database_done": 0,
-        "measurement_total": 0,
-        "measurement_done": 0,
-        "migrate_count": 0,
-        "inplace_count": 0
-    },
-    "http://127.0.0.1:8087": {
-        "database_total": 0,
-        "database_done": 0,
-        "measurement_total": 0,
-        "measurement_done": 0,
-        "migrate_count": 0,
-        "inplace_count": 0
-    }
-}
 ```
 
 ### 接口 `/rebalance`
@@ -1142,9 +1111,11 @@ POST http://127.0.0.1:7076/rebalance
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
 | operation=\<operation> | 必须 | 操作类型，可选值为 add 或 rm |
-| db=\<db_list> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| cpus=1 | 可选 | 迁移数据用到的最大 cpu 数，默认为 1 |
-| ha_addrs=\<ha_addrs> | 可选 (若至少有两个正在运行的 influx proxy 实例，此参数必须) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
+| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
+| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
+| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
@@ -1159,7 +1130,8 @@ POST http://127.0.0.1:7076/rebalance
             "name": "influxdb-1-2",
             "url": "http://127.0.0.1:8087",
             "username": "",
-            "password": ""
+            "password": "",
+            "auth_secure": false
         }
     ]
 }
@@ -1178,14 +1150,15 @@ accepted
 在 circle 0 移除 url 为 http://127.0.0.1:8087 的 influxdb 实例后，进行重新平衡操作，设定使用 2 个 cpu 进行数据迁移，这里假定只有一个在运行的 influx proxy 实例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&cpus=2' -H 'Content-Type: application/json' -d \
+$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=2' -H 'Content-Type: application/json' -d \
 '{
     "backends": [
         {
             "name": "influxdb-1-2",
             "url": "http://127.0.0.1:8087",
             "username": "",
-            "password": ""
+            "password": "",
+            "auth_secure": false
         }
     ]
 }'
@@ -1210,9 +1183,11 @@ POST http://127.0.0.1:7076/recovery
 | from_circle_id=0 | 必须 | 来源 circle 的 id，从索引 0 开始 |
 | to_circle_id=1 | 必须 | 待恢复 circle 的 id，从索引 0 开始 |
 | backend_urls=\<backend_urls> | 可选 | 待恢复的 influxdb 实例 url 列表，以英文逗号 ',' 分隔，为空时将默认为待恢复 circle 的全部 influxdb 实例 url 列表 |
-| db=\<db_list> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| cpus=1 | 可选 | 迁移数据用到的最大 cpu 数，默认为 1 |
-| ha_addrs=\<ha_addrs> | 可选 (若至少有两个正在运行的 influx proxy 实例，此参数必须) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
+| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
+| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
+| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
@@ -1248,29 +1223,31 @@ POST http://127.0.0.1:7076/resync
 
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
-| seconds=\<seconds> | 可选 | 所有 circle 互相同步最近 \<seconds> 秒的数据，默认为 0，表示同步所有历史数据 |
-| db=\<db_list> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| cpus=1 | 可选 | 迁移数据用到的最大 cpu 数，默认为 1 |
-| ha_addrs=\<ha_addrs> | 可选 (若至少有两个正在运行的 influx proxy 实例，此参数必须) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| tick=\<tick> | 可选 | 所有 circle 互相同步从 \<tick> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示同步所有历史数据 |
+| dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
+| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
+| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
+| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
 #### 示例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/resync?cpus=2'
+$ curl -X POST 'http://127.0.0.1:7076/resync?worker=2'
 
 accepted
 ```
 
-### 接口 `/clear`
+### 接口 `/cleanup`
 
-对指定的 circle 中不该存储在对应实例的错误数据进行清除
+对指定的 circle 中不该存储在对应实例的错误数据进行清理
 
 #### 定义
 
 ```
-POST http://127.0.0.1:7076/clear
+POST http://127.0.0.1:7076/cleanup
 ```
 
 #### 查询参数
@@ -1278,17 +1255,137 @@ POST http://127.0.0.1:7076/clear
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
-| cpus=1 | 可选 | 迁移数据用到的最大 cpu 数，默认为 1 |
-| ha_addrs=\<ha_addrs> | 可选 (若至少有两个正在运行的 influx proxy 实例，此参数必须) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
+| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
+| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
 #### 示例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/clear?circle_id=0&cpus=2'
+$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=2'
 
 accepted
+```
+
+### `接口 /transfer/state`
+
+查询和设置迁移状态标志
+
+#### 定义
+
+```
+GET http://127.0.0.1:7076/transfer/state
+```
+
+```
+POST http://127.0.0.1:7076/transfer/state
+```
+
+#### 查询参数
+
+| 查询参数 | 可选/必须 | 描述 |
+| :--------------------- | :---------------- |:---------- |
+| resyncing=true | 可选 | 设置 influx proxy 是否正在互相同步数据的状态 |
+| circle_id=0 | 可选 | 设置 circle 是否正在迁移数据的状态的 circle id，从索引 0 开始 |
+| transferring=false | 可选 | 设置指定 circle 是否正在迁移的状态 |
+| pretty=true | 可选 | 以美化的 json 格式输出 |
+| u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
+| p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
+
+#### 示例
+
+查询迁移状态标志
+
+```bash
+$ curl 'http://127.0.0.1:7076/transfer/state?pretty=true'
+
+{
+    "circles": [
+        {
+            "id": 0,
+            "name": "circle-1",
+            "transferring": false
+        },
+        {
+            "id": 1,
+            "name": "circle-2",
+            "transferring": false
+        }
+    ],
+    "resyncing": false
+}
+```
+
+设置 influx proxy 正在互相同步数据
+
+```bash
+$ curl -X POST 'http://127.0.0.1:7076/transfer/state?resyncing=true&pretty=true'
+
+{
+    "resyncing": true
+}
+```
+
+设置 circle 0 正在迁移数据
+
+```bash
+$ curl -X POST 'http://127.0.0.1:7076/transfer/state?circle_id=0&transferring=true&pretty=true'
+
+{
+    "circle": {
+        "id": 0,
+        "name": "circle-1",
+        "transferring": true
+    }
+}
+```
+
+### 接口 `/transfer/stats`
+
+查询迁移进度统计信息
+
+#### 定义
+
+```
+GET http://127.0.0.1:7076/transfer/stats
+```
+
+#### 查询参数
+
+| 查询参数 | 可选/必须 | 描述 |
+| :--------------------- | :---------------- |:---------- |
+| circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
+| type=\<type> | 必须 | 状态统计类型，可选值为  rebalance、recovery、resync 或 cleanup |
+| pretty=true | 可选 | 以美化的 json 格式输出 |
+| u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
+| p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
+
+#### 示例
+
+```bash
+$ curl 'http://127.0.0.1:7076/transfer/stats?circle_id=0&type=rebalance&pretty=true'
+
+{
+    "http://127.0.0.1:8086": {
+        "database_total": 0,
+        "database_done": 0,
+        "measurement_total": 0,
+        "measurement_done": 0,
+        "transfer_count": 0,
+        "inplace_count": 0
+    },
+    "http://127.0.0.1:8087": {
+        "database_total": 0,
+        "database_done": 0,
+        "measurement_total": 0,
+        "measurement_done": 0,
+        "transfer_count": 0,
+        "inplace_count": 0
+    }
+}
 ```
 
 ### 接口 `/debug/pprof`
@@ -1297,7 +1394,7 @@ accepted
 
 #### 官方文档
 
-- [/debug/pprof HTTP endpoint](https://docs.influxdata.com/influxdb/v1.7/tools/api/#debug-pprof-http-endpoint)
+- [/debug/pprof HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#debug-pprof-http-endpoint)
 
 #### 定义
 
