@@ -102,11 +102,12 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ### 最新版本
 
-最新稳定版本为 v2.5.4，适用于生产环境，更新日志详见[更新日志](#更新日志)
+最新稳定版本为 v2.5.4，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
 
 ### 下载地址
 
 Linux AMD64: [influx-proxy-2.5.4.tar.gz](release/influx-proxy-2.5.4.tar.gz)
+
 Darwin AMD64: [influx-proxy-darwin-2.5.4.tar.gz](release/influx-proxy-darwin-2.5.4.tar.gz)
 
 ## 用法
@@ -1159,7 +1160,7 @@ POST http://127.0.0.1:7076/rebalance
 
 #### 示例
 
-在 circle 0 扩容 influxdb 实例后（即在 proxy.json 文件新配置了实例，influx proxy 重启将读取到新的所有 influxdb 实例），进行重新平衡操作
+在 circle 0 扩容 influxdb 实例后（即在 proxy.json 文件配置了新实例，influx proxy 重启将读取到新的实例列表），进行重新平衡操作
 
 ```bash
 $ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=add'
