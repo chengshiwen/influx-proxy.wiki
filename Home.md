@@ -1,35 +1,12 @@
 # Influx Proxy 说明文档 v2.5.10
 
-Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
-
-**注意**：[InfluxDB Cluster](https://github.com/chengshiwen/influxdb-cluster)（一个开源的分布式时间序列数据库，[InfluxDB Enterprise](https://docs.influxdata.com/enterprise_influxdb/v1.8/) 的开源替代方案）已经发布，具有比 Influx Proxy 更好的特性，文档详见 [InfluxDB Cluster Wiki 文档](https://github.com/chengshiwen/influxdb-cluster/wiki)。
-
-## 目录
-
-- [目录](#目录)
-  - [架构](#架构)
-  - [原理](#原理)
-  - [特性](#特性)
-  - [下载](#下载)
-  - [用法](#用法)
-  - [配置](#配置)
-  - [快速开始](#快速开始)
-  - [查询语句](#查询语句)
-  - [开发](#开发)
-  - [部署](#部署)
-  - [监控](#监控)
-  - [更新日志](#更新日志)
-  - [版本升级](#版本升级)
-  - [常见问题](#常见问题)
-  - [HTTP 接口](#http-接口)
-  - [相关项目](#相关项目)
-  - [社区 & 交流](#社区--交流)
+Influx Proxy 是必示科技 (BizSeer) 开发的一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
 ## 架构
 
-[[image/architecture.png]]
+![architecture](image/architecture.png)
 
-### 架构示例
+#### 架构示例
 
 - **client**：influxdb-java、influxdb-shell (influx)、curl、浏览器等客户端
 - **load balance**：负载均衡，如 F5、Nginx、LVS、HAProxy 等
@@ -39,9 +16,9 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 原理
 
-### 设计原理
+#### 设计原理
 
-#### 一致性哈希原理
+##### 一致性哈希原理
 
 原理文章：[一致性Hash(Consistent Hashing)原理剖析](https://leehao.me/%E4%B8%80%E8%87%B4%E6%80%A7Hash-Consistent-Hashing-%E5%8E%9F%E7%90%86%E5%89%96%E6%9E%90/)
 
@@ -49,12 +26,12 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 一致性哈希算法能达到较少的机器数据迁移成本，实现快速扩缩容
 - 通过虚拟节点的使用，一致性哈希算法可以均匀分担机器的数据负载
 
-#### 一致性哈希 circle 设计
+##### 一致性哈希 circle 设计
 
 - 一个 circle 是一个逻辑上的一致性哈希环，包含少数的物理节点和更多数的虚拟节点
 - 一个 circle 中的所有 influxdb 实例对应了这个一致性哈希环的物理节点
 
-#### 数据存储位置
+##### 数据存储位置
 
 - 每个 circle 维护了一份全量数据，一个 influxdb 实例上的数据只是从属 circle 数据的一部分
 - 每个 circle 数据存储位置计算：
@@ -64,9 +41,9 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 当`influxdb实例列表`不发生改变时，`db,measurement`将只会唯一对应一台`influxdb实例`
 - 当`influxdb实例列表`发生改变时，需要对少量机器数据进行迁移，即 **重新平衡** (**rebalance**)
 
-### 请求流程
+#### 请求流程
 
-#### 写请求
+##### 写请求
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
@@ -74,7 +51,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - influxdb 实例处理请求，写入数据
 - 若存在 influxdb 实例宕掉，或者网络、存储故障导致无法 influxdb 无法写入，则 influx-proxy 会将数据写入到缓存文件中，并直到 influxdb 实例恢复后重新写入
 
-#### 读请求
+##### 读请求
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
@@ -110,16 +87,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 最新稳定版本为 v2.5.10，适用于生产环境，更新日志详见[更新日志 v2.5.10](#v2510)，下载地址：
 
-- [influx-proxy-2.5.10-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.10-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
-- [influx-proxy-2.5.10-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.10-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
-- [influx-proxy-2.5.10-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.tar.gz)
-- [influx-proxy-2.5.10-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.zip)
-- [influx-proxy-2.5.10-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.tar.gz)
-- [influx-proxy-2.5.10-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.zip)
-- [influx-proxy-2.5.10-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.tar.gz)
-- [influx-proxy-2.5.10-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.zip)
+https://file.bizseer.com/files/mirrors/influxdb/proxy/v2/2.5.10/
 
 ## 用法
 
@@ -147,7 +115,7 @@ OS/Arch:    darwin/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2022/09/15 20:46:37.527626 main.go:52: version: 2.5.10, commit: d066654, build: 2022-09-15 20:34:17
+2022/09/15 20:46:37.527626 main.go:52: version: 2.5.10, commit: d066654, ...
 2022/09/15 20:46:37.527660 config.go:147: 2 circles loaded from file
 2022/09/15 20:46:37.527673 config.go:149: circle 0: 2 backends loaded
 2022/09/15 20:46:37.527676 config.go:149: circle 1: 2 backends loaded
@@ -158,9 +126,9 @@ $ ./influx-proxy -config proxy.json
 
 ## 配置
 
-### 配置示例
+#### 配置示例
 
-一份配置文件示例如下，采用 [JSON](https://github.com/chengshiwen/influx-proxy/blob/master/proxy.json) 格式（也可以使用 [YAML](https://github.com/chengshiwen/influx-proxy/blob/master/conf/proxy.yaml) 或者 [TOML](https://github.com/chengshiwen/influx-proxy/blob/master/conf/proxy.toml) 格式）：
+一份配置文件示例如下，采用 JSON 格式（也可以使用 YAML 或者 TOML 格式）：
 
 ```json
 {
@@ -191,19 +159,11 @@ $ ./influx-proxy -config proxy.json
             "backends": [
                 {
                     "name": "influxdb-2-1",
-                    "url": "http://127.0.0.1:8088",
-                    "username": "",
-                    "password": "",
-                    "auth_encrypt": false,
-                    "write_only": false
+                    "url": "http://127.0.0.1:8088"
                 },
                 {
                     "name": "influxdb-2-2",
-                    "url": "http://127.0.0.1:8089",
-                    "username": "",
-                    "password": "",
-                    "auth_encrypt": false,
-                    "write_only": false
+                    "url": "http://127.0.0.1:8089"
                 }
             ]
         }
@@ -232,14 +192,14 @@ $ ./influx-proxy -config proxy.json
 }
 ```
 
-### 配置约定
+#### 配置约定
 
 - 零值定义：
   - 整数的零值：0，字符串的零值："" (空字符串)，布尔值的零值：false，列表的零值：[]
 - 字段 **未出现** 在配置文件中：
   - 以下字段说明中没有提及默认值的字段，若没有出现在配置文件中，程序将使用零值
 
-### 字段说明
+#### 字段说明
 
 - `circles`: circle 列表
   - `name`: circle 名称，要求不同 circle 名称不同，必填
@@ -276,45 +236,9 @@ $ ./influx-proxy -config proxy.json
 - `https_cert`: ssl 证书路径，`https_enabled` 开启后有效
 - `https_key`: ssl 私钥路径，`https_enabled` 开启后有效
 
-## 快速开始
-
-### Docker Compose
-
-访问：https://github.com/chengshiwen/influx-proxy/tree/master/docker/quick
-
-下载 [docker-compose.yml](https://github.com/chengshiwen/influx-proxy/blob/master/docker/quick/docker-compose.yml) 和 [proxy.json](https://github.com/chengshiwen/influx-proxy/blob/master/docker/quick/proxy.json)，执行：
-
-```
-docker-compose up -d
-```
-
-将会启动 1 个 influx-proxy 容器（端口为 7076）和 4 个 influxdb 容器（共 2个 circle，每个 circle 有 2 个 influxdb）
-
-### Docker Alone
-
-自定义修改 [proxy.json](https://github.com/chengshiwen/influx-proxy/blob/master/proxy.json)，执行（注意将 `/path/to/custom/proxy.json` 替换为实际路径）：
-
-```
-docker run -d --name influx-proxy -e TZ=Asia/Shanghai -v /path/to/custom/proxy.json:/etc/influx-proxy/proxy.json chengshiwen/influx-proxy:latest
-```
-
-将会启动 1 个 influx-proxy 容器（端口为 7076）
-
-### Kubernetes & Helm Chart
-
-访问：https://github.com/influxtsdb/helm-charts/tree/master/charts/influx-proxy
-
-下载 InfluxDB Proxy Helm chart，执行：
-
-```
-helm install influx-proxy ./influx-proxy
-```
-
-将会启动 1 个名为 influx-proxy 的 release
-
 ## 查询语句
 
-### 不支持语句
+#### 不支持语句
 
 - `GRANT`
 - `REVOKE`
@@ -326,7 +250,7 @@ helm install influx-proxy ./influx-proxy
 - `多个 measurement`，以逗号(`,`)分隔
 - `正则 measurement`
 
-### 支持语句
+#### 支持语句
 
 - `select from`
 - `show from`
@@ -351,7 +275,7 @@ helm install influx-proxy ./influx-proxy
 
 ## 开发
 
-### Java 客户端
+#### Java 客户端
 
 InfluxDB Java 客户端：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，兼容 influx-proxy 和 influxdb 查询
 
@@ -368,17 +292,17 @@ Query(final String command, final String database, final boolean requiresPost)
 | GET   | 用于所有以以下子句开头的查询：`SELECT` (不包括 `SELECT INTO`), `SHOW` |
 | POST  | 用于所有以以下子句开头的查询：`ALTER`, `CREATE`, `DELETE`, `DROP`, `GRANT`, `KILL`, `REVOKE`, `SELECT INTO` |
 
-### 使用规范
+#### 使用规范
 
 InfluxDB-Java 使用示例如下：
 
-[[image/java-code.png]]
+![java-code](image/java-code.png)
 
 ## 部署
 
 > 以下适用于生产环境
 
-### 部署方式
+#### 部署方式
 
 - 架构：
   - 使用负载均衡，部署至少两个 influx proxy，**推荐两个 influx proxy 的方案** (proxy 的 data 目录需要互相隔离)
@@ -389,9 +313,9 @@ InfluxDB-Java 使用示例如下：
   - 建议 SSD 固态硬盘，提升硬盘读写 IOPS；HDD 机械硬盘会导致 IOPS 降低、性能下降
   - 涉及存储：influxdb 实例持久化数据、influx-proxy 实例写入失败的缓存文件数据
 
-### 硬件资源
+#### 硬件资源
 
-#### 官方指南
+##### 官方指南
 
 官方给出单机单节点 InfluxDB [性能测试数据参考](https://docs.influxdata.com/influxdb/v1.8/guides/hardware_sizing/#query-guidelines)：
 
@@ -415,25 +339,25 @@ InfluxDB-Java 使用示例如下：
 |            | 可能会采样时间范围为几个月或几年的数据                 |
 |            | 通常需要几秒钟才能执行                                 |
 
-#### 资源建议
+##### 资源建议
 
 - 预估每秒写入的总数据量、每秒查询的总请求数，**建议单台每秒写入不超过 250000**
 - 确定一个合适的单节点每秒写入量，根据每秒写入的总数据量，大致确定单台机器硬件资源配置
 - 计算出每个 circle 大致需要的 influxdb 实例的个数，并增加一定冗余机器
 
-### 运行方式
+#### 运行方式
 
 - 二进制：通过 supervisord、systemd、upstart 等管理
 - 容器：通过 docker/k8s 部署，自带自启动、重启管理
 
-### InfluxDB 部署
+#### InfluxDB 部署
 
-#### 版本要求
+##### 版本要求
 
 - 支持 InfluxDB 1.2-1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
-- InfluxDB 2.0+，即将支持，详见 [influxdb-v2](https://github.com/chengshiwen/influx-proxy/tree/influxdb-v2)
+- InfluxDB 2.0+，暂不支持
 
-#### 配置建议
+##### 配置建议
 
 **常见选项的默认配置 (influxdb.conf)**：
 
@@ -668,11 +592,7 @@ INFLUXDB_LOGGING_LEVEL=info
 - 当 Linux 内核版本 >= 4.5 时，Go 1.12-1.15 版本的 Runtime 在 Linux 上默认使用了性能更为高效的 `MADV_FREE` 策略，而不是之前的 `MADV_DONTNEED`，导致进程 RSS (物理内存) 不会立刻下降，直到系统有内存压力了才会释放占用
 - Go 版本 <= 1.11 或 >= 1.16，Go Runtime 在 Linux 上默认使用的是 `MADV_DONTNEED` 策略，进程 RSS (物理内存) 下降得比较快，但性能效率上可能差些
 
-influxdb 受到 `MADV_FREE` 影响的版本：
-
-- 1.7.9-1.7.10: go1.12.6
-- 1.7.11-1.8.10: go1.13.8
-- 2.0.0-2.0.7: go1.15.2
+influxdb 受到 `MADV_FREE` 影响的版本：1.7.9-1.7.10 (go1.12.6); 1.7.11-1.8.10 (go1.13.8); 2.0.0-2.0.7 (go1.15.2)
 
 上述 influxdb 版本若要强制使用 `MADV_DONTNEED` 策略，需添加环境变量 `GODEBUG=madvdontneed=1`，例如
 
@@ -685,9 +605,9 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ## 监控
 
-采用 grafana:5.2.4 对各个 influxdb 实例进行监控，导入 [dashboard.json](assets/dashboard.json)，将创建监控仪表盘：
+![grafana-monitor](image/grafana-monitor.png)
 
-[[image/grafana-monitor.png]]
+采用 grafana:5.2.4 对各个 influxdb 实例进行监控，导入 [dashboard.json](https://github.com/chengshiwen/influx-proxy/wiki/assets/dashboard.json)，将创建监控仪表盘：
 
 导入方法：
 
@@ -710,9 +630,9 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ## 更新日志
 
-### 主要版本
+#### 主要版本
 
-#### v2.4
+##### v2.4
 
 > - 优化启动信息显示，避免 `read meta error: EOF` 误以为是错误日志
 > - 修复缩容时，旧 influxdb 实例有认证导致无法迁移数据的问题
@@ -754,7 +674,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 修复重写缓存失败数据时，db 名称包含转义字符的问题
 > - 迁移数据时支持 field 中包含多种数据类型的情况
 
-#### v2.5.3
+##### v2.5.3
 
 > - 配置文件 proxy.json 变更：
 >   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
@@ -794,12 +714,12 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 >   - `/transfer/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [接口 /transfer/state](#接口-transferstate)
 >   - `/transfer/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
 
-#### v2.5.4
+##### v2.5.4
 
 > - 优化日志输出，增加启动版本信息显示
 > - 优化 influxdb 实例故障时的查询策略
 
-#### v2.5.5
+##### v2.5.5
 
 > - 修复迁移操作中 int64 转换为 float64 导致精度丢失的问题
 > - 优化迁移操作中时间解析的性能
@@ -808,7 +728,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 重构查询器的代码，对集群语句改为查询并集的策略
 > - 配置文件 proxy.json：所有 `auth_secure` 变更为 `auth_encrypt`（包括`backends`），语义更清晰
 
-#### v2.5.6
+##### v2.5.6
 
 > - 支持 retention policy 的查询语句
 >   - `create retention policy`
@@ -817,69 +737,69 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持 `db.rp.measurement` 的 from 子句查询
 > - 支持 subquery 语句（仅针对单个 measurement）
 > - 支持 yaml/toml 格式的配置文件
-> - 修复 windows 上的 issue [#11](https://github.com/chengshiwen/influx-proxy/issues/11)
+> - 修复 windows 上的 issue
 > - 修复 gzip 压缩错误，替换为 compress/gzip 以保证兼容性
 > - 禁止 `_internal` 数据库查询
 
-#### v2.5.7
+##### v2.5.7
 
-> - /write 接口支持 rp 参数 [#22](https://github.com/chengshiwen/influx-proxy/issues/22)
+> - /write 接口支持 rp 参数
 > - 修复 field 中字符串包含反斜杠 "\\\\" 导致无法写入的问题
 > - 优化 query 请求时的 is_writing 和 write_only 判断
 > - 优化 backends unavailable 时的 query 请求
 > - 添加 [docker](#快速开始) 构建文件和快速启动
 
-#### v2.5.8
+##### v2.5.8
 
-> - 修复迁移操作中获取 databases 不准确的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
-> - 支持 prometheus remote 接口 /api/v1/prom/read 和 /api/v1/prom/write [#16](https://github.com/chengshiwen/influx-proxy/issues/16)
+> - 修复迁移操作中获取 databases 不准确的问题
+> - 支持 prometheus remote 接口 /api/v1/prom/read 和 /api/v1/prom/write
 > - 修复 gzip 压缩在少数情形下可能存在的内存泄露
 > - 修复 show retention policies 在少数情形下可能出现数组越界的问题
 > - 优化查询时 invalid format 日志的输出
 > - 配置文件 proxy.json：`backends` 配置增加字段 `write_only`，支持配置实例为 只写 状态
 
-#### v2.5.9
+##### v2.5.9
 
 > - 优先从 influxql 解析 db，保持和 influxdb 相同的解析行为
 > - 优化复杂 `<db>.<rp>.<measurement>` 解析
 > - 支持迁移操作中迁移所有 retention policy 的数据（以前只会迁移默认 retention policy 的数据）
-> - 优化迁移操作中 json.Number 转换为字符串的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
-> - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
+> - 优化迁移操作中 json.Number 转换为字符串的问题
+> - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题
 > - 配置文件 proxy.json：新增 `pprof_enabled`，支持配置是否启用 `/debug/pprof`
 
-#### v2.5.10
+##### v2.5.10
 
 > - 修复 field value 包含换行符 `\n` 导致 line protocol 写入错误的问题
-> - 修复 select 字符串作为前缀的 measurement 无法查询的问题（v2.5.6 支持 subquery 语句后引入该问题）
-> - 修复 select 语句中 field keys 以无空格的逗号拼接且包含空格或点号时，查询返回 illegal influxql 的问题
-> - 开放 `_internal` 数据库查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
-> - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
-> - 支持 `/api/v2/query` 和 `/api/v2/write` 接口 [#54](https://github.com/chengshiwen/influx-proxy/issues/54)
+> - 修复 select 字符串作为前缀的 measurement 无法查询的问题（v2.5.6 引入该问题）
+> - 修复 select 语句中 field keys 以无空格的逗号拼接且包含空格或点号时，返回 illegal influxql 的问题
+> - 开放 `_internal` 数据库查询
+> - 支持 flux-dsl
+> - 支持 `/api/v2/query` 和 `/api/v2/write` 接口
 > - 支持 `influx -type=flux -path-prefix=/api/v2/query` 命令行
 > - 兼容 influxdb `/health` 接口
 
-### 演进路线
+#### 演进路线
 
-#### v2.6
+##### v2.6
 
-> - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
+> - 支持热加载配置
 > - 支持分号分隔的多语句查询
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持 udp 协议
 > - 支持 socket 协议
-> - 支持 clickhouse 输出 [#35](https://github.com/chengshiwen/influx-proxy/issues/35)
+> - 支持 clickhouse 输出
 
-#### v3.0
+##### v3.0
 
 > - 将 influx-proxy 分离为两部分：
->   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
->   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的迁移 (transfer)、压缩 (compact)、导出 (export)、导入 (import)、清理 (cleanup) 操作，与 influx-proxy 解耦
-> - 适配 influxdb v2，详见 [influxdb-v2](https://github.com/chengshiwen/influx-proxy/tree/influxdb-v2)
+>   - 核心程序：[influx-proxy](https://file.bizseer.com/files/mirrors/influxdb/proxy/)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
+>   - 配套工具：[influx-tool](https://file.bizseer.com/files/mirrors/influxdb/tool/)，配套工具，支持高性能的迁移 (transfer)、压缩 (compact)、导出 (export)、导入 (import)、清理 (cleanup) 操作，与 influx-proxy 解耦
+> - 适配 influxdb v2
 
 ## 版本升级
 
-### v2.4 升级到 v2.5.5+
+#### v2.4 升级到 v2.5.5+
 
 - `proxy.json`：对应字段修改适配到最新版本
   - v2.5.5 开始，`backends` 配置增加字段 `auth_encrypt`，支持独立配置是否启用认证加密
@@ -947,11 +867,11 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
   - **方案一**：使用 `influx-tool transfer` 命令进行迁移，无须 influxdb 运行，具有很高的性能：2-4 GB/min（以实际环境为准）
-    - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) transfer 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
+    - **特性**：[influx-tool](https://file.bizseer.com/files/mirrors/influxdb/tool/) transfer 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
     - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号)，否则会被丢弃；对于丢弃的 measurement，可以考虑性能较低的方案二
   - **方案二**：使用 `influx-tool export` 命令导出数据，再使用 `influx-tool import` 或 `influx -import -path` 导入到 influx proxy
     - **存在问题**：此方案通过扫描磁盘文件导出，再通过 http 接口导入，导入性能较低、但整体性能高于 rebalance 操作，适合少部分数据的情形
-    - **支持特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) export 支持 `--measurement` 和 `--regexp-measurement` 导出特定 measurement，选项可以设置多次
+    - **支持特性**：[influx-tool](https://file.bizseer.com/files/mirrors/influxdb/tool/) export 支持 `--measurement` 和 `--regexp-measurement` 导出特定 measurement，选项可以设置多次
 
 ### 故障恢复
 
@@ -1743,27 +1663,3 @@ curl -o <path/to/pprof-cpu>  http://127.0.0.1:7076/debug/pprof/profile
 ```bash
 curl -o <path/to/pprof-heap> http://127.0.0.1:7076/debug/pprof/heap
 ```
-
-## 相关项目
-
-| 项目                                                                             | Stars                                                                                        | 描述                                                      | 评价                                                                                                                                                    |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [chengshiwen/influxdb-cluster](https://github.com/chengshiwen/influxdb-cluster) | ![GitHub stars](https://img.shields.io/github/stars/chengshiwen/influxdb-cluster.svg?label=) | Open Source Alternative to InfluxDB Enterprise            | 几乎与 InfluxDB Enterprise 一模一样，基于最新 InfluxDB 1.8.10，高质量且精简的代码、显著很少的 bugs，易于维护并保持与 InfluxDB 上游代码同步升级，**生产环境已就绪**    |
-| [influxdata/influxdb-relay](https://github.com/influxdata/influxdb-relay)       | ![GitHub stars](https://img.shields.io/github/stars/influxdata/influxdb-relay.svg?label=)    | Service to replicate InfluxDB data for high availability  | 官方出品，已长期不维护，缺少很多功能，例如不支持数据分片（见**注 2**）                                                                                          |
-| [shell909090/influx-proxy](https://github.com/shell909090/influx-proxy)         | ![GitHub stars](https://img.shields.io/github/stars/shell909090/influx-proxy.svg?label=)     | High availability proxy layer to InfluxDB by InfluxData   | 饿了么出品，受 influxdb-relay 启发，已长期不维护，缺少一些功能（见**注 2**）                                                                                   |
-| [chengshiwen/influx-proxy](https://github.com/chengshiwen/influx-proxy)         | ![GitHub stars](https://img.shields.io/github/stars/chengshiwen/influx-proxy.svg?label=)     | InfluxDB Proxy with High Availability and Consistent Hash | Forked 于 shell909090/influx-proxy，支持更多功能，具有高可用性、一致性哈希（参见**注 2**），**生产环境已就绪**                                                   |
-| [freetsdb/freetsdb](https://github.com/freetsdb/freetsdb)                       | ![GitHub stars](https://img.shields.io/github/stars/freetsdb/freetsdb.svg?label=)            | Open-Source replacement for InfluxDB Enterprise           | 低质量且复杂的代码（见**注 1**），基于 InfluxDB 1.7.4，只实现了 InfluxDB Cluster 特性的 **30%**，难以维护，无法保持与 InfluxDB 上游代码同步升级，**生产环境尚未就绪** |
-| [spring-avengers/influx-proxy](https://github.com/spring-avengers/influx-proxy) | ![GitHub stars](https://img.shields.io/github/stars/spring-avengers/influx-proxy.svg?label=) | A proxy for InfluxDB like codis                           | 已长期不维护，很多功能缺失，**生产环境尚未就绪**                                                                                                              |
-| [derek0377/influxdb-cluster](https://github.com/derek0377/influxdb-cluster)     | ![GitHub stars](https://img.shields.io/github/stars/derek0377/influxdb-cluster.svg?label=)   | InfluxDB cluster proxy like codis                         | 已长期不维护，很多功能缺失，**生产环境尚未就绪**                                                                                                              |
-| [jasonjoo2010/chronus](https://github.com/jasonjoo2010/chronus)                 | ![GitHub stars](https://img.shields.io/github/stars/jasonjoo2010/chronus.svg?label=)         | InfluxDB cluster based on version 1.8.3                   | 程序设计和行为不同于 InfluxDB Enterprise，很多功能缺失，**生产环境尚未就绪**                                                                                   |
-
-> **注 1**: [freetsdb/freetsdb/issues/7](https://github.com/freetsdb/freetsdb/issues/7), [freetsdb/freetsdb/issues/8](https://github.com/freetsdb/freetsdb/issues/8), [freetsdb/freetsdb/issues/9](https://github.com/freetsdb/freetsdb/issues/9)
->
-> **注 2**: [shell909090/influx-proxy/issues/111](https://github.com/shell909090/influx-proxy/issues/111)
-
-## 社区 & 交流
-
-- Email: chengshiwen@apache.org
-- [GitHub Issues](https://github.com/chengshiwen/influx-proxy/issues)
-- [钉钉群](https://www.dingtalk.com): `41579095`
-- [微信群](https://weixin.qq.com): 助手（微信号 `shiwen-asst`）将添加您到微信群
