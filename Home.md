@@ -12,6 +12,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
   - [用法](#用法)
   - [配置](#配置)
   - [查询语句](#查询语句)
+  - [开发](#开发)
   - [部署](#部署)
   - [监控](#监控)
   - [版本升级](#版本升级)
@@ -288,11 +289,11 @@ $ ./influx-proxy -config proxy.json
 - `drop measurement`
 - `on clause`，当 http 接口 `/query` 设置了 `db` 参数时，`db` 参数优先级更高
 
-### InfluxDB-Java 使用规范
+## 开发
 
-InfluxDB Java 客户端：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，使用示例如下，兼容 influx-proxy 和 influxdb 查询：
+### Java 客户端
 
-[[image/java-code.png]]
+InfluxDB Java 客户端：[influxdb-java](https://github.com/influxdata/influxdb-java) 2.5+，兼容 influx-proxy 和 influxdb 查询
 
 涉及 `CREATE`， `DELETE` 或 `DROP` 语句，请务必使用 `POST` 方式，`Query` 构造函数第三个参数需要设置为 `true`，否则可能会导致语句执行不成功：
 
@@ -306,6 +307,12 @@ Query(final String command, final String database, final boolean requiresPost)
 | :---- | :--------- |
 | GET   | 用于所有以以下子句开头的查询：`SELECT` (不包括 `SELECT INTO`), `SHOW` |
 | POST  | 用于所有以以下子句开头的查询：`ALTER`, `CREATE`, `DELETE`, `DROP`, `GRANT`, `KILL`, `REVOKE`, `SELECT INTO` |
+
+### 使用规范
+
+InfluxDB-Java 使用示例如下：
+
+[[image/java-code.png]]
 
 ## 部署
 
