@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.3
+# Influx Proxy 说明文档 v2.5.4
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -8,14 +8,15 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
   - [架构](#架构)
   - [原理](#原理)
   - [特性](#特性)
+  - [下载](#下载)
   - [用法](#用法)
   - [配置](#配置)
   - [查询语句](#查询语句)
   - [部署](#部署)
   - [监控](#监控)
-  - [版本及升级](#版本及升级)
-  - [常见问题](#常见问题)
+  - [版本升级](#版本升级)
   - [更新日志](#更新日志)
+  - [常见问题](#常见问题)
   - [HTTP 接口](#http-接口)
 
 ## 架构
@@ -97,6 +98,17 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持 gzip
 - 支持版本信息显示
 
+## 下载
+
+### 最新版本
+
+最新稳定版本为 v2.5.4，适用于生产环境，更新日志详见[更新日志](#更新日志)
+
+### 下载地址
+
+Linux AMD64: [influx-proxy-2.5.4.tar.gz](release/influx-proxy-2.5.4.tar.gz)
+Darwin AMD64: [influx-proxy-darwin-2.5.4.tar.gz](release/influx-proxy-darwin-2.5.4.tar.gz)
+
 ## 用法
 
 ```
@@ -112,10 +124,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.3
-Git commit: ea3657d
-Go version: go1.14.7
-Build time: 2020-08-24 17:27:50
+Version:    2.5.4
+Git commit: a41429e
+Build time: 2020-09-21 16:17:31
+Go version: go1.14.9
 OS/Arch:    linux/amd64
 ```
 
@@ -123,7 +135,7 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/08/24 17:31:49.999690 main.go:48: version: 2.5.3, commit: ea3657d, build: 2020-08-24 18:40:28
+2020/08/24 17:31:49.999690 main.go:48: version: 2.5.4, commit: a41429e, build: 2020-09-21 16:17:31
 2020/08/24 17:31:49.999774 config.go:143: 2 circles loaded from file
 2020/08/24 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
 2020/08/24 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
@@ -416,15 +428,9 @@ INFLUXDB_LOGGING_LEVEL=info
   - Series 和 Measurements 的个数，其大小会直接影响内存使用大小
   - Series 的个数 (不包括 `_internal`，其为 influxdb 的内部数据库) 对内存影响最大
 
-## 版本及升级
+## 版本升级
 
-### 最新版本
-
-最新稳定版本为 v2.5.3，适用于生产环境，更新日志详见[更新日志](#更新日志)
-
-### 版本升级
-
-#### v2.0-v2.3 升级到 v2.4
+### v2.0-v2.3 升级到 v2.4
 
 - `-config`：命令行启动参数由 `-proxy` 变更为 `-config`
 - `proxy.json`：对应字段修改适配到最新版本
@@ -456,7 +462,7 @@ INFLUXDB_LOGGING_LEVEL=info
 - `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
   - 加密方法详见 [接口 /encrypt](#接口-encrypt) 说明
 
-#### v2.4 升级到 v2.5
+### v2.4 升级到 v2.5
 
 - `proxy.json`：对应字段修改适配到最新版本
   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
@@ -469,104 +475,6 @@ INFLUXDB_LOGGING_LEVEL=info
   - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
   - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
   - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
-
-## 常见问题
-
-### 分布式
-
-- 分布式系统的三个指标：[CAP 定理的含义](http://www.ruanyifeng.com/blog/2018/07/cap.html)
-  - Consistency：一致性
-  - Availability：可用性
-  - Partition tolerance：分区容错
-- **CAP 定理：C、A、P 三个指标不可能同时达到，其中 P 总是成立**
-  - **一致性 和 可用性 只能选择其一**
-  - 只能实现 CP 或 AP
-- **influx proxy 实现了可用性**，即达到 AP
-  - 时序数据能容忍极少数数据丢失或者不一致
-  - 可以定期通过数据同步工具达到数据一致性
-- 官方 influxdb 集群也实现了可用性，定期同步数据以解决 **脏读问题** (数据读取不一致)
-
-### 高性能
-
-基于代理方案，数据处理操作较少，写性能和读性能与 circles 的配置、数据特征(哈希分库)、查询语句等密切相关，基于 [influx-stress](https://github.com/chengshiwen/influx-stress) 和 [influxdb-comparisons](https://github.com/influxdata/influxdb-comparisons) 测试，得出
-
-最好情况：数据均匀划分到所有 influxdb 实例上
-
-- 写性能：约等于单个 circle 的所有 influxdb 实例的写入性能总和 * 90%
-- 读性能：约等于所有 circle 的所有 influxdb 实例的查询性能总和 * 90%
-
-最坏情况：数据全部划分到一个 influxdb 实例上
-
-- 写性能：约等于单个 circle 的一个 influxdb 实例的写入性能总和 * 90%
-- 读性能：约等于所有 circle 的一个 influxdb 实例的查询性能总和 * 90%
-
-### 高可用
-
-- 架构部署方案：
-  - 架构参考前面章节[架构](#架构)和[部署](#部署)
-  - 同时写入多个 circle，查询一个健康可用的 circle
-- influx proxy 故障：
-  - 部署两个 proxy，由于无状态，一个 proxy 死掉不会影响另一个 proxy，具备高可用性
-  - 若 proxy 在缓存失败数据时死掉，则 proxy 启动时可以重新读取缓存文件数据，恢复重写，写入数据不会丢失
-  - **建议使用网络共享存储**，避免机器故障完全坏掉导致缓存失败数据丢失
-- influxdb 故障：
-  - 若 influxdb 服务死掉或 influxdb 机器坏掉，则其它 circle 仍然能提供写入和查询服务，具备可用性；本 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，具备写可用性，直到重新运行后，只写状态解除变成读写可用状态
-  - 若 influxdb 服务死掉，则 influx proxy 会缓存失败数据，直到 influxdb 重新运行后进行重写，故写入数据不会丢失
-  - 若 influxdb 机器完全坏掉，数据不可恢复，则快速补充新机器，所属 circle 将变成 **只写 (write only)** 状态，直到 influxdb 重新运行后进行重写，同时后台里从其它健康的 circle 进行数据恢复，直到数据恢复完成后，只写状态解除变成读写可用状态
-  - **建议使用网络共享存储**，避免机器故障、甚至完全坏掉导致数据丢失，进而需要大量时间恢复丢失数据
-
-### 扩缩容
-
-当 influxdb 实例无法承载当前数据量时，需要扩充新的 influxdb 实例，或者当前所有 influxdb 实例硬件资源严重过剩，需要缩减 influxdb 实例，则需要进行扩缩容操作：
-
-- 为了高可用性、不停机，扩缩容时请一个 circle 接一个 circle 进行操作
-- 修改 proxy.json，增删实例，配置为扩缩容后的目标配置，重新启动所有的 influx proxy
-- 根据 [接口 /rebalance](#接口-rebalance) 进行相关操作
-- 指定的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
-- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询重新平衡进度统计信息
-- 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
-- **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
-- **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
-- **备注**：目前 rebalance 操作在面对大量数据时，迁移性能较低，花费时间较长，建议以下方案：
-  - **方案一**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
-    - **存在问题**：此方案是以数据库为单位进行导出，如果只需要导出数据库的部分 measurements 数据，此方案会耗费大量时间，建议使用方案二
-  - **方案二**：使用 `influx-tool -dir` 工具导出部分 measurements 数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
-    - **支持特性**：支持指定 measurements 列表或范围导出
-      - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
-      - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
-      - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
-      - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
-    - **存在问题**：`influx-tool` 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
-
-### 故障恢复
-
-当出现 influxdb 实例机器故障，甚至无法恢复的情形，需要对故障 circle 的进行数据恢复
-
-- 确定故障 circle 中需要恢复的 influxdb 实例列表
-- 修改 proxy.json，重新启动所有的 influx proxy
-- 根据 [接口 /recovery](#接口-recovery) 进行相关操作
-- 故障恢复过程中，待恢复的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
-- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询故障恢复进度统计信息
-- 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
-- **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
-
-### 数据同步
-
-因为网络、磁盘等各种环境原因，可能会有极少概率出现各个 circle 数据不一致的情况、导致脏读问题，因此需要定期做数据同步，以达到数据一致性，实现方案是对所有 circle 的数据进行互相同步
-
-- 确定开始同步的时间点（10位时间戳），将同步此时间点及之后的数据
-- 根据 [接口 /resync](#接口-resync) 进行相关操作
-- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据同步进度统计信息
-- **备注**：resync 操作是所有 circle 直接互相同步数据的操作
-
-### 数据清理
-
-扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清理，避免占用内存资源
-
-- 根据 [接口 /cleanup](#接口-cleanup) 进行相关操作
-- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据清理进度统计信息
-- **备注**：cleanup 操作只针对指定 circle 进行错误数据清理
-- **备注**：被缩容移除的机器，在确认无误后直接删除数据文件或者回收即可，不适用 cleanup 操作
 
 ## 更新日志
 
@@ -716,6 +624,7 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 统一优化错误信息的返回格式为 json
 >   - 优化日志输出，增加启动版本信息显示
 >   - 重新平衡、故障恢复、数据同步等迁移操作支持错误重试，最多 10 次
+>   - 优化 influxdb 实例故障时的查询策略
 >   - 代码、结构调整优化，逻辑、结构更清晰
 > - 重命名 http 接口：
 >   - 数据清理接口 `/clear` 变更为 `/cleanup`
@@ -741,6 +650,104 @@ INFLUXDB_LOGGING_LEVEL=info
 >
 > - 核心程序：influx-proxy，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
 > - 配套工具：influx-tool，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
+
+## 常见问题
+
+### 分布式
+
+- 分布式系统的三个指标：[CAP 定理的含义](http://www.ruanyifeng.com/blog/2018/07/cap.html)
+  - Consistency：一致性
+  - Availability：可用性
+  - Partition tolerance：分区容错
+- **CAP 定理：C、A、P 三个指标不可能同时达到，其中 P 总是成立**
+  - **一致性 和 可用性 只能选择其一**
+  - 只能实现 CP 或 AP
+- **influx proxy 实现了可用性**，即达到 AP
+  - 时序数据能容忍极少数数据丢失或者不一致
+  - 可以定期通过数据同步工具达到数据一致性
+- 官方 influxdb 集群也实现了可用性，定期同步数据以解决 **脏读问题** (数据读取不一致)
+
+### 高性能
+
+基于代理方案，数据处理操作较少，写性能和读性能与 circles 的配置、数据特征(哈希分库)、查询语句等密切相关，基于 [influx-stress](https://github.com/chengshiwen/influx-stress) 和 [influxdb-comparisons](https://github.com/influxdata/influxdb-comparisons) 测试，得出
+
+最好情况：数据均匀划分到所有 influxdb 实例上
+
+- 写性能：约等于单个 circle 的所有 influxdb 实例的写入性能总和 * 90%
+- 读性能：约等于所有 circle 的所有 influxdb 实例的查询性能总和 * 90%
+
+最坏情况：数据全部划分到一个 influxdb 实例上
+
+- 写性能：约等于单个 circle 的一个 influxdb 实例的写入性能总和 * 90%
+- 读性能：约等于所有 circle 的一个 influxdb 实例的查询性能总和 * 90%
+
+### 高可用
+
+- 架构部署方案：
+  - 架构参考前面章节[架构](#架构)和[部署](#部署)
+  - 同时写入多个 circle，查询一个健康可用的 circle
+- influx proxy 故障：
+  - 部署两个 proxy，由于无状态，一个 proxy 死掉不会影响另一个 proxy，具备高可用性
+  - 若 proxy 在缓存失败数据时死掉，则 proxy 启动时可以重新读取缓存文件数据，恢复重写，写入数据不会丢失
+  - **建议使用网络共享存储**，避免机器故障完全坏掉导致缓存失败数据丢失
+- influxdb 故障：
+  - 若 influxdb 服务死掉或 influxdb 机器坏掉，则其它 circle 仍然能提供写入和查询服务，具备可用性；本 circle 将可以继续写入数据、提供部分查询能力，具备写可用性、部分读可用性（下简称 “**全写少读**” 状态，标记为 **not active**），直到重新运行后，全写少读状态解除变成读写完全可用状态
+  - 若 influxdb 服务死掉，则 influx proxy 会缓存失败数据，直到 influxdb 重新运行后进行重写，故写入数据不会丢失
+  - 若 influxdb 机器完全坏掉，数据不可恢复，则快速补充新机器，所属 circle 将变成 **全写少读 (not active)** 状态，直到 influxdb 重新运行后进行重写；同时后台里从其它健康的 circle 进行数据恢复，直到数据恢复完成后，全写少读解状态除变成读写可用状态
+  - **建议使用网络共享存储**，避免机器故障、甚至完全坏掉导致数据丢失，进而需要大量时间恢复丢失数据
+
+### 扩缩容
+
+当 influxdb 实例无法承载当前数据量时，需要扩充新的 influxdb 实例，或者当前所有 influxdb 实例硬件资源严重过剩，需要缩减 influxdb 实例，则需要进行扩缩容操作：
+
+- 为了高可用性、不停机，扩缩容时请一个 circle 接一个 circle 进行操作
+- 修改 proxy.json，增删实例，配置为扩缩容后的目标配置，重新启动所有的 influx proxy
+- 根据 [接口 /rebalance](#接口-rebalance) 进行相关操作
+- 指定的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行重新平衡操作，从而不用停机，直到重新平衡完成后，只写状态解除变成读写可用状态
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询重新平衡进度统计信息
+- 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
+- **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
+- **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
+- **备注**：目前 rebalance 操作在面对大量数据时，迁移性能较低，花费时间较长，建议以下方案：
+  - **方案一**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
+    - **存在问题**：此方案是以数据库为单位进行导出，如果只需要导出数据库的部分 measurements 数据，此方案会耗费大量时间，建议使用方案二
+  - **方案二**：使用 `influx-tool -dir` 工具导出部分 measurements 数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
+    - **支持特性**：支持指定 measurements 列表或范围导出
+      - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
+      - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
+      - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
+      - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
+    - **存在问题**：`influx-tool` 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
+
+### 故障恢复
+
+当出现 influxdb 实例机器故障，甚至无法恢复的情形，需要对故障 circle 的进行数据恢复
+
+- 确定故障 circle 中需要恢复的 influxdb 实例列表
+- 修改 proxy.json，重新启动所有的 influx proxy
+- 根据 [接口 /recovery](#接口-recovery) 进行相关操作
+- 故障恢复过程中，待恢复的 circle 将变成 **只写 (write only)** 状态，可以继续写入数据、但不能查询，同时后台里进行故障恢复操作，从而不用停机，直到故障恢复完成后，只写状态解除变成读写可用状态
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询故障恢复进度统计信息
+- 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
+- **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
+
+### 数据同步
+
+因为网络、磁盘等各种环境原因，可能会有极少概率出现各个 circle 数据不一致的情况、导致脏读问题，因此需要定期做数据同步，以达到数据一致性，实现方案是对所有 circle 的数据进行互相同步
+
+- 确定开始同步的时间点（10位时间戳），将同步此时间点及之后的数据
+- 根据 [接口 /resync](#接口-resync) 进行相关操作
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据同步进度统计信息
+- **备注**：resync 操作是所有 circle 直接互相同步数据的操作
+
+### 数据清理
+
+扩容后，少部分 influxdb 实例还存储着迁移之前的旧数据，由于这些旧数据不应该继续存储在该 influxdb 实例上，在确认无误后建议清理，避免占用内存资源
+
+- 根据 [接口 /cleanup](#接口-cleanup) 进行相关操作
+- 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询数据清理进度统计信息
+- **备注**：cleanup 操作只针对指定 circle 进行错误数据清理
+- **备注**：被缩容移除的机器，在确认无误后直接删除数据文件或者回收即可，不适用 cleanup 操作
 
 ## HTTP 接口
 
@@ -789,7 +796,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.3
+X-Influxdb-Version: 2.5.4
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -888,7 +895,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.3
+X-Influxdb-Version: 2.5.4
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -898,7 +905,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.3
+X-Influxdb-Version: 2.5.4
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -908,7 +915,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.3
+X-Influxdb-Version: 2.5.4
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -975,6 +982,7 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
             }
         ],
         "circle": {
+            "active": true,
             "id": 0,
             "name": "circle-1",
             "write_only": false
@@ -984,8 +992,9 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
 ]
 ```
 
-#### backends 健康状态字段说明
+#### 字段说明
 
+backends：
 - **name**：influxdb 实例名称
 - **url**：influxdb 实例 url
 - **active**：influxdb 实例是否存活
@@ -1001,6 +1010,12 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
     - **measurements**：db 中 measurement 的数量
       - `measurements = incorrect + inplace`
       - 各个 influxdb 实例的 measurements 数量大致相当，表示数据存储负载均衡
+
+circle：
+- **id**：circle id
+- **name**：circle 名称
+- **active**：circle 的所有 influxdb 实例是否都存活，若为 false 即表示进入 **全写少读** 状态
+- **write_only**：circle 是否为只写状态
 
 ### 接口 /replica
 
@@ -1120,7 +1135,7 @@ POST http://127.0.0.1:7076/rebalance
 | worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
 | batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
 | limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
-| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
@@ -1144,7 +1159,15 @@ POST http://127.0.0.1:7076/rebalance
 
 #### 示例
 
-在 circle 0 扩容 influxdb 实例后，进行重新平衡操作，这里假定有两个运行的 influx proxy 实例
+在 circle 0 扩容 influxdb 实例后（即在 proxy.json 文件新配置了实例，influx proxy 重启将读取到新的所有 influxdb 实例），进行重新平衡操作
+
+```bash
+$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=add'
+
+accepted
+```
+
+如果部署了 influx proxy 高可用，运行了多个 influx proxy 实例，则需要在 circle 0 扩容 influxdb 实例后，指定 ha_addrs 参数，再进行重新平衡操作
 
 ```bash
 $ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=add&ha_addrs=127.0.0.1:7076,127.0.0.1:7077'
@@ -1192,7 +1215,7 @@ POST http://127.0.0.1:7076/recovery
 | worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
 | batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
 | limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
-| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
@@ -1233,7 +1256,7 @@ POST http://127.0.0.1:7076/resync
 | worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
 | batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
 | limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
-| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
@@ -1263,7 +1286,7 @@ POST http://127.0.0.1:7076/cleanup
 | worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
 | batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
 | limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
-| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
+| ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
 
