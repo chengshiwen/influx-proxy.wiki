@@ -59,7 +59,6 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 当`influxdb实例列表`不发生改变时，`db,measurement`将只会唯一对应一台`influxdb实例`
 - 当`influxdb实例列表`发生改变时，需要对少量机器数据进行迁移，即 **重新平衡** (**rebalance**)
 
-
 ### 请求流程
 
 #### 写请求
