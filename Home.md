@@ -363,7 +363,7 @@ InfluxDB-Java 使用示例如下：
 ### 运行方式
 
 - 二进制：通过 supervisord、systemd、upstart 等管理
-- docker/k8s：通过镜像部署，自带自启动、重启管理
+- 容器：通过 docker/k8s 部署，自带自启动、重启管理
 
 ### InfluxDB 部署
 
@@ -374,7 +374,7 @@ InfluxDB-Java 使用示例如下：
 
 #### 配置建议
 
-**binary**：
+**配置文件 (influxdb.conf)**：
 
 ```
 reporting-disabled = true         # 禁用报告，默认为 false
@@ -397,7 +397,7 @@ log-enabled = true                # http 请求日志，默认是 true
 level = "info"                    # 日志等级，error、warn、info(默认)、debug
 ```
 
-**docker/k8s**：
+**环境变量 (supervisor/docker/k8s)**：
 
 ```
 INFLUXDB_REPORTING_DISABLED=true
