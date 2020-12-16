@@ -103,25 +103,25 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
 Field description:
 
 circle:
-- id: circle id
-- name: circle name
-- active: whether all influxdb instances of circle are active
-- write_only: whether circle is write-only
+- **id**: circle id
+- **name**: circle name
+- **active**: whether all influxdb instances of circle are active
+- **write_only**: whether circle is write-only
 
 backends:
-- name: influxdb name
-- url: influxdb url
-- active: whether the influxdb is running
-- backlog: is there failed data in the cache file to influxdb
-- rewrite: whether the cache data is being rewritten to influxdb
-- healthy：whether influxdb is healthy, it's true when each incorrect equals 0 in stats
-- stats: influxdb stats of databases
-  - db: influxdb database
-    - incorrect: number of measurements which should not be stored on this influxdb
+- **name**: influxdb name
+- **url**: influxdb url
+- **active**: whether the influxdb is running
+- **backlog**: is there failed data in the cache file to influxdb
+- **rewrite**: whether the cache data is being rewritten to influxdb
+- **healthy**: whether influxdb is healthy, it's true when each incorrect equals 0 in stats
+- **stats**: influxdb stats of databases
+  - **db**: influxdb database
+    - **incorrect**: number of measurements which should not be stored on this influxdb
       - it's healthy when incorrect equals 0
-    - inplace: number of measurements which should be stored on this influxdb
+    - **inplace**: number of measurements which should be stored on this influxdb
       - it's healthy when inplace equals the number of measurements in this database
-    - measurements: number of measurements in this database
+    - **measurements**: number of measurements in this database
       - `measurements = incorrect + inplace`
       - the number of measurements in each influxdb instance is roughly the same, indicating that the data store is load balanced
 
