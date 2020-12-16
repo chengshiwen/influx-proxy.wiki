@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.4
+# Influx Proxy 说明文档 v2.5.5
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -102,13 +102,13 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ### 最新版本
 
-最新稳定版本为 v2.5.4，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
+最新稳定版本为 v2.5.5，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
 
 ### 下载地址
 
-Linux AMD64: [influx-proxy-2.5.4.tar.gz](release/influx-proxy-2.5.4.tar.gz)
+Linux AMD64: [influx-proxy-2.5.5.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.5/influx-proxy-2.5.5.tar.gz)
 
-Darwin AMD64: [influx-proxy-darwin-2.5.4.tar.gz](release/influx-proxy-darwin-2.5.4.tar.gz)
+Darwin AMD64: [influx-proxy-darwin-2.5.5.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.5/influx-proxy-darwin-2.5.5.tar.gz)
 
 ## 用法
 
@@ -125,10 +125,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.4
-Git commit: a41429e
-Build time: 2020-09-21 16:17:31
-Go version: go1.14.9
+Version:    2.5.5
+Git commit: 28cedf7
+Build time: 2020-12-15 22:25:59
+Go version: go1.14.13
 OS/Arch:    linux/amd64
 ```
 
@@ -136,13 +136,14 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/08/24 17:31:49.999690 main.go:48: version: 2.5.4, commit: a41429e, build: 2020-09-21 16:17:31
-2020/08/24 17:31:49.999774 config.go:143: 2 circles loaded from file
-2020/08/24 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
-2020/08/24 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
-2020/08/24 17:31:49.999793 config.go:147: hash key: idx
-2020/08/24 17:31:49.999802 config.go:149: db list: [db1 db2]
-2020/08/24 17:31:50.000853 main.go:72: http service start, listen on :7076
+2020/12/15 22:31:49.999690 main.go:47: version: 2.5.5, commit: 28cedf7, build: 2020-12-15 22:25:59
+2020/12/15 22:31:49.999774 config.go:143: 2 circles loaded from file
+2020/12/15 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
+2020/12/15 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
+2020/12/15 22:31:49.999793 config.go:147: hash key: idx
+2020/12/15 22:31:49.999802 config.go:149: db list: [db1 db2]
+2020/12/15 22:31:49.999803 config.go:151: auth: false, encrypt: false
+2020/12/15 22:31:50.000853 main.go:68: http service start, listen on :7076
 ```
 
 ## 配置
@@ -161,15 +162,13 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-1-1",
                     "url": "http://127.0.0.1:8086",
                     "username": "",
-                    "password": "",
-                    "auth_secure": false
+                    "password": ""
                 },
                 {
                     "name": "influxdb-1-2",
                     "url": "http://127.0.0.1:8087",
                     "username": "",
-                    "password": "",
-                    "auth_secure": false
+                    "password": ""
                 }
             ]
         },
@@ -180,15 +179,13 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-2-1",
                     "url": "http://127.0.0.1:8088",
                     "username": "",
-                    "password": "",
-                    "auth_secure": false
+                    "password": ""
                 },
                 {
                     "name": "influxdb-2-2",
                     "url": "http://127.0.0.1:8089",
                     "username": "",
-                    "password": "",
-                    "auth_secure": false
+                    "password": ""
                 }
             ]
         }
@@ -207,7 +204,6 @@ $ ./influx-proxy -config proxy.json
     "idle_timeout": 10,
     "username": "",
     "password": "",
-    "auth_secure": false,
     "write_tracing": false,
     "query_tracing": false,
     "https_enabled": false,
@@ -230,9 +226,9 @@ $ ./influx-proxy -config proxy.json
   - `backends`: circle 包含的 influxdb 后端实例列表，必填
     - `name`: 实例名称，要求不同后端实例名称不同，必填
     - `url`: 实例 url，支持 https 协议，必填
-    - `username`: 实例认证用户，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
-    - `password`: 实例认证密码，若 `auth_secure` 开启则启用认证加密，空表示实例无认证
-    - `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的文字，默认为 `false`
+    - `username`: 实例认证用户，若 `auth_encrypt` 开启则启用认证加密，空表示实例无认证
+    - `password`: 实例认证密码，若 `auth_encrypt` 开启则启用认证加密，空表示实例无认证
+    - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密后的文字，默认为 `false`
 - `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
 - `db_list`: 允许访问的 db 列表，空表示不限制 db 访问，默认为 `[]`
 - `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
@@ -249,9 +245,9 @@ $ ./influx-proxy -config proxy.json
 - `conn_pool_size`: 创建 influxdb 后端实例写入的连接池大小，默认为 `20`
 - `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
 - `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
-- `username`: proxy 的认证用户，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
-- `password`: proxy 的认证密码，若 `auth_secure` 开启则启用认证加密，空表示不启用认证
-- `auth_secure`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
+- `username`: proxy 的认证用户，若 `auth_encrypt` 开启则启用认证加密，空表示不启用认证
+- `password`: proxy 的认证密码，若 `auth_encrypt` 开启则启用认证加密，空表示不启用认证
+- `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
 - `write_tracing`: 写入请求的日志开关，默认为 `false`
 - `query_tracing`: 查询请求的日志开关，默认为 `false`
 - `https_enabled`: 是否启用 https，默认为 `false`
@@ -369,8 +365,8 @@ InfluxDB-Java 使用示例如下：
 
 #### 版本要求
 
-- 支持 InfluxDB 1.2+，建议使用 1.6+，支持更好基于磁盘的时序数据索引
-- InfluxDB 2.0 beta，尚未对接和测试
+- 支持 InfluxDB 1.2-1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
+- InfluxDB 2.0+，尚未对接和测试
 
 #### 配置建议
 
@@ -472,8 +468,10 @@ INFLUXDB_LOGGING_LEVEL=info
 ### v2.4 升级到 v2.5
 
 - `proxy.json`：对应字段修改适配到最新版本
-  - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
-    > - v2.5.0 开始新增该字段，用于独立配置是否启用认证加密，老版本升级务必注意
+  - 变更 `auth_secure` 为 `auth_encrypt`，语义更清晰
+    > - v2.5.5 开始所有该字段都已经变更，老版本升级务必注意
+  - `backends` 配置增加字段 `auth_encrypt`，支持独立配置 `auth_encrypt`
+    > - v2.5.5 开始新增该字段，用于独立配置是否启用认证加密，老版本升级务必注意
   - `hash_key`：v2.4 升级到 v2.5 保持 `idx` 即可
     > - v2.5.3 开始支持 `exi`，一个 circle 中的 influxdb 实例数量大于 10 时建议 `exi`
   - 移除 `vnode_size`
@@ -610,7 +608,8 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v2.5
 
 > - 配置文件 proxy.json 变更：
->   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
+>   - 变更 `auth_secure` 为 `auth_encrypt`
+>   - `backends` 配置增加字段 `auth_encrypt`，支持独立配置 `auth_encrypt`
 >   - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
 >   - 移除 `vnode_size`
 >   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
@@ -631,6 +630,12 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 统一优化错误信息的返回格式为 json
 >   - 优化日志输出，增加启动版本信息显示
 >   - 重新平衡、故障恢复、数据同步等迁移操作支持错误重试，最多 10 次
+>   - 修复迁移操作中 int64 转换为 float64 导致精度丢失的问题
+>   - 优化迁移操作中时间解析的性能
+>   - 修复并发情况下认证读写竞争的问题
+>   - 修复一些情况下存在数据竞争的问题
+>   - 修复少数情况下从查询语句中获取 measurement 错误的问题
+>   - 重构查询器的代码，对集群语句改为查询并集的策略
 >   - 优化 influxdb 实例故障时的查询策略
 >   - 代码、结构调整优化，逻辑、结构更清晰
 > - 重命名 http 接口：
@@ -650,6 +655,18 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - `/transfer/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
 
 ### 演进路线
+
+#### v2.6
+
+> - /write 支持 rp 参数
+> - 支持 retention policy 相关查询语句（create、alter、drop、show）
+> - 支持 show cardinality 相关查询语句（show measurement cardinality、show tag key cardinality等）
+> - 支持多语句查询
+
+#### v2.7
+
+> - 适配 influxdb v2
+
 
 #### v3.0
 
@@ -676,7 +693,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ### 高性能
 
-基于代理方案，数据处理操作较少，写性能和读性能与 circles 的配置、数据特征(哈希分库)、查询语句等密切相关，基于 [influx-stress](https://github.com/chengshiwen/influx-stress) 和 [influxdb-comparisons](https://github.com/influxdata/influxdb-comparisons) 测试，得出
+基于代理方案，数据处理操作较少，写性能和读性能与 circles 的配置、数据特征(哈希分库)、查询语句等密切相关，基于 [influx-stress](https://github.com/chengshiwen/influx-stress)，[influxdb-comparisons](https://github.com/influxdata/influxdb-comparisons) 和 [tsbs](https://github.com/timescale/tsbs) (Time Series Benchmark Suite) 测试，得出
 
 最好情况：数据均匀划分到所有 influxdb 实例上
 
@@ -803,7 +820,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.4
+X-Influxdb-Version: 2.5.5
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -902,7 +919,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.4
+X-Influxdb-Version: 2.5.5
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -912,7 +929,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.4
+X-Influxdb-Version: 2.5.5
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -922,7 +939,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.4
+X-Influxdb-Version: 2.5.5
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -956,6 +973,7 @@ GET http://127.0.0.1:7076/health
 
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
+| stats=false | 可选 | 返回更加详细的 stats 信息 |
 | pretty=true | 可选 | 以美化的 json 格式输出 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -963,16 +981,24 @@ GET http://127.0.0.1:7076/health
 #### 示例
 
 ```bash
-$ curl 'http://127.0.0.1:7076/health?pretty=true'
+$ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
 
 [
     {
+        "circle": {
+            "id": 0,
+            "name": "circle-1",
+            "active": true,
+            "write_only": false
+        },
         "backends": [
             {
+                "name": "influxdb-1-1",
+                "url": "http://127.0.0.1:8086",
                 "active": true,
                 "backlog": false,
-                "name": "influxdb-1-1",
                 "rewrite": false,
+                "healthy": true,
                 "stats": {
                     "db1": {
                         "incorrect": 0,
@@ -984,16 +1010,9 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
                         "inplace": 4,
                         "measurements": 4
                     }
-                },
-                "url": "http://127.0.0.1:8086"
+                }
             }
-        ],
-        "circle": {
-            "active": true,
-            "id": 0,
-            "name": "circle-1",
-            "write_only": false
-        }
+        ]
     },
     ...
 ]
@@ -1001,12 +1020,19 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
 
 #### 字段说明
 
+circle：
+- **id**：circle id
+- **name**：circle 名称
+- **active**：circle 的所有 influxdb 实例是否都存活，若为 false 即表示进入 **全写少读** 状态
+- **write_only**：circle 是否为只写状态
+
 backends：
 - **name**：influxdb 实例名称
 - **url**：influxdb 实例 url
 - **active**：influxdb 实例是否存活
 - **backlog**：influx-proxy 是否有 influxdb 实例堆积的缓存失败数据
 - **rewrite**：influx-proxy 是否正在重写缓存失败数据到相应的 influxdb 实例
+- **healthy**：influxdb 实例的数据是否是健康的，即 stats 中所有的 incorrect 为 0 表示健康
 - **stats**：influxdb 实例的健康状态统计
   - **db**：influxdb 实例上的 db 名称
     - **incorrect**：db 中不应该存储到本 influxdb 实例的 measurement 的数量
@@ -1018,11 +1044,6 @@ backends：
       - `measurements = incorrect + inplace`
       - 各个 influxdb 实例的 measurements 数量大致相当，表示数据存储负载均衡
 
-circle：
-- **id**：circle id
-- **name**：circle 名称
-- **active**：circle 的所有 influxdb 实例是否都存活，若为 false 即表示进入 **全写少读** 状态
-- **write_only**：circle 是否为只写状态
 
 ### 接口 /replica
 
@@ -1158,7 +1179,7 @@ POST http://127.0.0.1:7076/rebalance
             "url": "http://127.0.0.1:8087",
             "username": "",
             "password": "",
-            "auth_secure": false
+            "auth_encrypt": false
         }
     ]
 }
@@ -1193,7 +1214,7 @@ $ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=
             "url": "http://127.0.0.1:8087",
             "username": "",
             "password": "",
-            "auth_secure": false
+            "auth_encrypt": false
         }
     ]
 }'

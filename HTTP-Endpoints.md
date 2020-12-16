@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.4
+# HTTP Endpoints v2.5.5
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -55,6 +55,7 @@ GET http://127.0.0.1:7076/health
 
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
+| stats=false | Optional | Return more detailed stats information |
 | pretty=true | Optional | Enables pretty-printed JSON output. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -62,16 +63,24 @@ GET http://127.0.0.1:7076/health
 #### Example
 
 ```bash
-$ curl 'http://127.0.0.1:7076/health?pretty=true'
+$ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
 
 [
     {
+        "circle": {
+            "id": 0,
+            "name": "circle-1",
+            "active": true,
+            "write_only": false
+        },
         "backends": [
             {
+                "name": "influxdb-1-1",
+                "url": "http://127.0.0.1:8086",
                 "active": true,
                 "backlog": false,
-                "name": "influxdb-1-1",
                 "rewrite": false,
+                "healthy": true,
                 "stats": {
                     "db1": {
                         "incorrect": 0,
@@ -83,16 +92,9 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
                         "inplace": 4,
                         "measurements": 4
                     }
-                },
-                "url": "http://127.0.0.1:8086"
+                }
             }
-        ],
-        "circle": {
-            "active": true,
-            "id": 0,
-            "name": "circle-1",
-            "write_only": false
-        }
+        ]
     },
     ...
 ]
@@ -100,12 +102,19 @@ $ curl 'http://127.0.0.1:7076/health?pretty=true'
 
 Field description:
 
+circle:
+- id: circle id
+- name: circle name
+- active: whether all influxdb instances of circle are active
+- write_only: whether circle is write-only
+
 backends:
 - name: influxdb name
 - url: influxdb url
 - active: whether the influxdb is running
 - backlog: is there failed data in the cache file to influxdb
 - rewrite: whether the cache data is being rewritten to influxdb
+- healthy：whether influxdb is healthy, it's true when each incorrect equals 0 in stats
 - stats: influxdb stats of databases
   - db: influxdb database
     - incorrect: number of measurements which should not be stored on this influxdb
@@ -115,12 +124,6 @@ backends:
     - measurements: number of measurements in this database
       - `measurements = incorrect + inplace`
       - the number of measurements in each influxdb instance is roughly the same, indicating that the data store is load balanced
-
-circle:
-- id: circle id
-- name: circle name
-- active: whether all influxdb instances of circle are active
-- write_only: whether circle is write-only
 
 ### `/replica` HTTP endpoint
 
@@ -248,7 +251,7 @@ Json body for describing backends to remove, required when operation is rm
             "url": "http://127.0.0.1:8087",
             "username": "",
             "password": "",
-            "auth_secure": false
+            "auth_encrypt": false
         }
     ]
 }
@@ -283,7 +286,7 @@ $ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=
             "url": "http://127.0.0.1:8087",
             "username": "",
             "password": "",
-            "auth_secure": false
+            "auth_encrypt": false
         }
     ]
 }'
