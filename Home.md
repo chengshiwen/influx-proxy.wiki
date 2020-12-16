@@ -162,13 +162,15 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-1-1",
                     "url": "http://127.0.0.1:8086",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_encrypt": false
                 },
                 {
                     "name": "influxdb-1-2",
                     "url": "http://127.0.0.1:8087",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_encrypt": false
                 }
             ]
         },
@@ -179,13 +181,15 @@ $ ./influx-proxy -config proxy.json
                     "name": "influxdb-2-1",
                     "url": "http://127.0.0.1:8088",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_encrypt": false
                 },
                 {
                     "name": "influxdb-2-2",
                     "url": "http://127.0.0.1:8089",
                     "username": "",
-                    "password": ""
+                    "password": "",
+                    "auth_encrypt": false
                 }
             ]
         }
@@ -204,6 +208,7 @@ $ ./influx-proxy -config proxy.json
     "idle_timeout": 10,
     "username": "",
     "password": "",
+    "auth_encrypt": false,
     "write_tracing": false,
     "query_tracing": false,
     "https_enabled": false,
@@ -226,11 +231,11 @@ $ ./influx-proxy -config proxy.json
   - `backends`: circle 包含的 influxdb 后端实例列表，必填
     - `name`: 实例名称，要求不同后端实例名称不同，必填
     - `url`: 实例 url，支持 https 协议，必填
-    - `username`: 实例认证用户，若 `auth_encrypt` 开启则启用认证加密，空表示实例无认证
-    - `password`: 实例认证密码，若 `auth_encrypt` 开启则启用认证加密，空表示实例无认证
-    - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密后的文字，默认为 `false`
+    - `username`: 实例认证用户，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+    - `password`: 实例认证密码，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+    - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
 - `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
-- `db_list`: 允许访问的 db 列表，空表示不限制 db 访问，默认为 `[]`
+- `db_list`: 允许访问的 db 列表，空则不限制 db 访问，默认为 `[]`
 - `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
 - `tlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清理的日志目录，默认为 `log`
 - `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
@@ -245,9 +250,9 @@ $ ./influx-proxy -config proxy.json
 - `conn_pool_size`: 创建 influxdb 后端实例写入的连接池大小，默认为 `20`
 - `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
 - `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
-- `username`: proxy 的认证用户，若 `auth_encrypt` 开启则启用认证加密，空表示不启用认证
-- `password`: proxy 的认证密码，若 `auth_encrypt` 开启则启用认证加密，空表示不启用认证
-- `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密后的字符串，默认为 `false`
+- `username`: proxy 的认证用户，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+- `password`: proxy 的认证密码，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+- `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
 - `write_tracing`: 写入请求的日志开关，默认为 `false`
 - `query_tracing`: 查询请求的日志开关，默认为 `false`
 - `https_enabled`: 是否启用 https，默认为 `false`
@@ -660,7 +665,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 > - /write 支持 rp 参数
 > - 支持 retention policy 相关查询语句（create、alter、drop、show）
-> - 支持 show cardinality 相关查询语句（show measurement cardinality、show tag key cardinality等）
+> - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持分号分隔的多语句查询
 
 #### v3.0
