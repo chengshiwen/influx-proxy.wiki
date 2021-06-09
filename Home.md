@@ -671,8 +671,8 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v3.0
 
 > - 将 influx-proxy 分离为两部分：
->   - 核心程序：influx-proxy，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
->   - 配套工具：influx-tool，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
+>   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
+>   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
 > - 适配 influxdb v2
 
 ## 常见问题
@@ -741,7 +741,7 @@ INFLUXDB_LOGGING_LEVEL=info
       - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
       - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
       - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
-    - **存在问题**：`influx-tool` 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 `influx-tool` 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
+    - **存在问题**：[influx-tool](https://github.com/chengshiwen/influx-tool-v0.1) 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 [influx-tool](https://github.com/chengshiwen/influx-tool) 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
 
 ### 故障恢复
 
