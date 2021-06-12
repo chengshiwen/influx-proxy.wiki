@@ -732,16 +732,12 @@ INFLUXDB_LOGGING_LEVEL=info
 - 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
-- **备注**：目前 rebalance 操作在面对大量数据时，迁移性能较低，花费时间较长，建议以下方案：
-  - **方案一**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
-    - **存在问题**：此方案是以数据库为单位进行导出，如果只需要导出数据库的部分 measurements 数据，此方案会耗费大量时间，建议使用方案二
-  - **方案二**：使用 `influx-tool -dir` 工具导出部分 measurements 数据，再使用 `influx -import -path` 导入到 influx proxy，此方案效率会高于 rebalance 操作
-    - **支持特性**：支持指定 measurements 列表或范围导出
-      - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
-      - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
-      - 支持 `-float-fields` 指定 string 类型的 field 列表，强转为 float 类型
-      - 支持 将同时具有 string 和 float 类型的 field 自动转换为 float 类型
-    - **存在问题**：[influx-tool](https://github.com/chengshiwen/influx-tool-v0.1) 目前基于 http 接口进行数据并行查询和写入，需要导出的 measurements 数据量不多时，建议使用此方案，未来 [influx-tool](https://github.com/chengshiwen/influx-tool) 将会直接读取 influxdb 实例的持久化文件，进一步提升导出性能
+- **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
+  - **方案一**：使用配套 `influx-tool transfer` 工具进行迁移，无须 influxdb 运行，具有很高的性能
+    - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
+    - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号), 否则会被丢弃；若不满足以上情形则考虑性能较低的方案二
+  - **方案二**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy
+    - **存在问题**：此方案是以数据库为单位（通过扫描磁盘文件）导出，再（通过 http 接口）导入，整体性能较低、但高于 rebalance 操作
 
 ### 故障恢复
 
