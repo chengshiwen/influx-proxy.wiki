@@ -666,6 +666,9 @@ INFLUXDB_LOGGING_LEVEL=info
 > - /write 支持 rp 参数
 > - 支持 retention policy 相关查询语句（create、alter、drop、show）
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
+> - /write 支持 consistency 参数
+> - 支持 udp 协议
+> - 支持 write_only 配置
 > - 支持分号分隔的多语句查询
 
 #### v3.0
@@ -673,6 +676,9 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 将 influx-proxy 分离为两部分：
 >   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
 >   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
+> - 增加 metrics 监控
+> - 增加 query 缓存
+> - 支持 jump 一致性哈希
 > - 适配 influxdb v2
 
 ## 常见问题
