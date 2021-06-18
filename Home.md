@@ -129,8 +129,8 @@ Usage of ./influx-proxy:
 ```
 $ ./influx-proxy -version
 Version:    2.5.6
-Git commit: bb1b09d
-Build time: 2021-06-18 09:35:12
+Git commit: 3e07ab0
+Build time: 2021-06-18 10:57:05
 Go version: go1.14.15
 OS/Arch:    linux/amd64
 ```
@@ -139,7 +139,7 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/12/15 22:31:49.999690 main.go:47: version: 2.5.6, commit: bb1b09d, build: 2021-06-18 09:35:12
+2020/12/15 22:31:49.999690 main.go:47: version: 2.5.6, commit: 3e07ab0, build: 2021-06-18 10:57:05
 2020/12/15 22:31:49.999774 config.go:143: 2 circles loaded from file
 2020/12/15 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
 2020/12/15 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
@@ -266,10 +266,10 @@ $ ./influx-proxy -config proxy.json
 
 ### 不支持语句
 
-- `ALTER`
 - `GRANT`
 - `REVOKE`
 - `KILL`
+- `Explain`
 - `SELECT INTO`
 - `多个语句`，以分号(`;`)分隔
 - `多个 measurement`，以逗号(`,`)分隔
