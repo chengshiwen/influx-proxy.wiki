@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.5
+# Influx Proxy 说明文档 v2.5.6
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -73,8 +73,8 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
-- influx-proxy 收到请求，选择一个所有 influxdb 实例都正常运行、状态健康的 circle
-- 若请求中带有 db 和 measurement 信息，该 circle 使用一致性哈希算法计算出一个 influxdb 实例，并将请求转发给这个 influxdb 实例；若请求中只带有 db 信息，则判断为数据库相关的集群查询语句，并将请求转发给该 circle 的所有 influxdb 实例
+- 若请求中带有 db 和 measurement 信息，使用一致性哈希算法计算出所有 circle 对应的 influxdb 实例，并随机选择一个健康的 influxdb 实例，将请求转发给这个实例
+- 若请求中只带有 db 信息，则判断为数据库相关的集群查询语句，并将请求转发给该 circle 的所有 influxdb 实例
 - influxdb 实例处理请求，读出数据，返回给 influx-proxy
 - 若是单个实例返回数据，则直接返回 client；若是多个实例返回数据，则合并后返回 client
 
@@ -102,13 +102,16 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ### 最新版本
 
-最新稳定版本为 v2.5.5，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
+最新稳定版本为 v2.5.6，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
 
 ### 下载地址
 
-Linux AMD64: [influx-proxy-2.5.5.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.5/influx-proxy-2.5.5.tar.gz)
-
-Darwin AMD64: [influx-proxy-darwin-2.5.5.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.5/influx-proxy-darwin-2.5.5.tar.gz)
+- [influx-proxy-2.5.6-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.6-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-darwin-amd64.zip)
+- [influx-proxy-2.5.6-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-linux-amd64.tar.gz)
+- [influx-proxy-2.5.6-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-linux-amd64.zip)
+- [influx-proxy-2.5.6-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-windows-amd64.tar.gz)
+- [influx-proxy-2.5.6-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-windows-amd64.zip)
 
 ## 用法
 
@@ -125,10 +128,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.5
-Git commit: 28cedf7
-Build time: 2020-12-15 22:25:59
-Go version: go1.14.13
+Version:    2.5.6
+Git commit: bb1b09d
+Build time: 2021-06-18 09:35:12
+Go version: go1.14.15
 OS/Arch:    linux/amd64
 ```
 
@@ -136,7 +139,7 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/12/15 22:31:49.999690 main.go:47: version: 2.5.5, commit: 28cedf7, build: 2020-12-15 22:25:59
+2020/12/15 22:31:49.999690 main.go:47: version: 2.5.6, commit: bb1b09d, build: 2021-06-18 09:35:12
 2020/12/15 22:31:49.999774 config.go:143: 2 circles loaded from file
 2020/12/15 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
 2020/12/15 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
@@ -269,6 +272,8 @@ $ ./influx-proxy -config proxy.json
 - `KILL`
 - `SELECT INTO`
 - `多个语句`，以分号(`;`)分隔
+- `多个 measurement`，以逗号(`,`)分隔
+- `正则 measurement`
 
 ### 支持语句
 
@@ -279,11 +284,14 @@ $ ./influx-proxy -config proxy.json
 - `show field keys`
 - `show tag keys`
 - `show tag values`
-- `show retention policies`
 - `show stats`
 - `show databases`
 - `create database`
 - `drop database`
+- `show retention policies`
+- `create retention policy`
+- `alter retention policy`
+- `drop retention policy`
 - `delete from`
 - `drop series from`
 - `drop measurement`
@@ -321,7 +329,7 @@ InfluxDB-Java 使用示例如下：
 ### 部署方式
 
 - 架构：
-  - 使用负载均衡，部署至少两个 influx proxy，**推荐两个 influx proxy 的方案**
+  - 使用负载均衡，部署至少两个 influx proxy，**推荐两个 influx proxy 的方案** (proxy 的 data 目录需要互相隔离)
   - 使用至少两个 circle，**推荐两个 circle 的方案**
   - 每个 circle 的 influxdb 实例数量根据实际数据情况进行配置，参考[硬件资源](#硬件资源)，**建议至少三个**
 - 存储：
@@ -626,7 +634,6 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 写入性能提升：移除互斥锁，添加协程池，关键函数性能优化
 >   - 查询性能提升：增加查询哈希的缓存，集群语句查询并发性能优化
 >   - 迁移性能提升：添加协程池，分批查询、多批并行写入性能优化
->   - 更换高性能库：compress/gzip 更换为 klauspost/pgzip
 >   - 健康接口性能提升：并行查询性能优化
 > - 问题修复及优化：
 >   - 修复写入数据语句有前置空格导致无法写入的问题
@@ -642,6 +649,13 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 修复少数情况下从查询语句中获取 measurement 错误的问题
 >   - 重构查询器的代码，对集群语句改为查询并集的策略
 >   - 优化 influxdb 实例故障时的查询策略
+>   - 支持 subquery 语句（仅针对单个 measurement）
+>   - 支持 yaml/toml 格式的配置文件
+>   - 修复 windows 上的 issue [#11](https://github.com/chengshiwen/influx-proxy/issues/11)
+>   - 支持 retention policy 的查询语句，包括 crate、alter、drop
+>   - 支持 `db.rp.measurement` 的 from 子句查询
+>   - 修复 gzip 压缩错误，替换为 compress/gzip 以保证兼容性
+>   - 禁止 `_internal` 数据库查询
 >   - 代码、结构调整优化，逻辑、结构更清晰
 > - 重命名 http 接口：
 >   - 数据清理接口 `/clear` 变更为 `/cleanup`
@@ -664,9 +678,8 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v2.6
 
 > - /write 支持 rp 参数
-> - 支持 retention policy 相关查询语句（create、alter、drop、show）
-> - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - /write 支持 consistency 参数
+> - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持 udp 协议
 > - 支持 write_only 配置
 > - 支持分号分隔的多语句查询
@@ -756,6 +769,8 @@ INFLUXDB_LOGGING_LEVEL=info
 - 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询故障恢复进度统计信息
 - 若使用网络共享存储，则不用做故障恢复，只需新 influxdb 实例启动后，等待缓存失败数据重写
 - **备注**：recovery 操作是将一个健康 circle 的数据恢复到一个故障 circle 中的部分或全部 influxdb 实例，是 circle 与 circle 之间的单向操作
+- **备注**：如果 `hash_key` 为 `idx` 或 `exi`，可以直接复制健康的 influxdb 实例的持久化数据文件目录到待恢复的故障机器，要求 circle 中 influxdb 实例的索引对应相等（需要停机）
+- **备注**：也可以使用配套 `influx-tool transfer` 工具进行迁移恢复
 
 ### 数据同步
 
@@ -822,7 +837,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.5
+X-Influxdb-Version: 2.5.6
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -921,7 +936,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.5
+X-Influxdb-Version: 2.5.6
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -931,7 +946,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.5
+X-Influxdb-Version: 2.5.6
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -941,7 +956,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.5
+X-Influxdb-Version: 2.5.6
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -1045,7 +1060,6 @@ backends：
     - **measurements**：db 中 measurement 的数量
       - `measurements = incorrect + inplace`
       - 各个 influxdb 实例的 measurements 数量大致相当，表示数据存储负载均衡
-
 
 ### 接口 /replica
 

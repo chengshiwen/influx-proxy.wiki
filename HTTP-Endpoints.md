@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.5
+# HTTP Endpoints v2.5.6
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
