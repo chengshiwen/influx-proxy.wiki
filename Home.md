@@ -396,6 +396,7 @@ wal-fsync-delay = "10ms"          # SSD 设置为 0s，非 SSD 推荐设置为 0
 index-version = "tsi1"            # tsi1 磁盘索引，inmem 内存索引需要大量内存
 query-log-enabled = true          # 查询的日志，默认是 true
 cache-max-memory-size = "1g"      # 分片缓存写入的最大内存大小，默认是 1g
+max-concurrent-compactions = 2    # 最大并发压缩数，建议 min(4,cpus*50%)
 [coordinator]
 write-timeout = "20s"             # 写入请求超时时间，默认为 10s
 [http]
@@ -417,6 +418,7 @@ INFLUXDB_DATA_WAL_FSYNC_DELAY=10ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
 INFLUXDB_DATA_QUERY_LOG_ENABLED=true
 INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE=1g
+INFLUXDB_DATA_MAX_CONCURRENT_COMPACTIONS=2
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
 INFLUXDB_HTTP_BIND_ADDRESS=:8086
 INFLUXDB_HTTP_AUTH_ENABLED=false
