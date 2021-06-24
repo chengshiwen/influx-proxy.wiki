@@ -220,7 +220,7 @@ $ ./influx-proxy -config proxy.json
   > - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
   > - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
   > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
-  > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url` 
+  > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url`
   > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
   >   - **升级版本务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
 - `vnode_size`: 一致性哈希环的虚拟节点数量，默认为 `256`
@@ -536,7 +536,6 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v2.0
 
 > - 2019 年 5 月 31 日发布，具备一致性哈希的基础读写功能，存在着较多 Bug
-> - 2020 年 2 月底之前，客户部署的一致性哈希 influx-proxy 版本均为该版本
 
 #### v2.0.2
 
