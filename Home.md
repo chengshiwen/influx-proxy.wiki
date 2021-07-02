@@ -753,9 +753,14 @@ INFLUXDB_LOGGING_LEVEL=info
 - **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
   - **方案一**：使用配套 `influx-tool transfer` 工具进行迁移，无须 influxdb 运行，具有很高的性能
     - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
-    - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号), 否则会被丢弃；若不满足以上情形则考虑性能较低的方案二
+    - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号), 否则会被丢弃；若不满足以上情形则考虑性能较低的方案二或三
   - **方案二**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy
     - **存在问题**：此方案是以数据库为单位（通过扫描磁盘文件）导出，再（通过 http 接口）导入，整体性能较低、但高于 rebalance 操作
+  - **方案三**：使用老版 `influx-tool -dir` 工具导出部分 measurements 数据，再使用 `influx -import -path` 导入到 influx proxy
+    - **支持特性**：此版本 influx-tool 是老版 [influx-tool v0.1](https://github.com/chengshiwen/influx-tool-v0.1)，支持指定 measurements 列表或范围导出，未来将归并到新版本 [influx-tool](https://github.com/chengshiwen/influx-tool)
+      - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
+      - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
+    - **存在问题**：此方案完全通过 http 接口导出并再导入，适合部分 measurements 数据的场景
 
 ### 故障恢复
 
