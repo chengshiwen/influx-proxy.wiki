@@ -687,7 +687,7 @@ INFLUXDB_LOGGING_LEVEL=info
 
 > - 将 influx-proxy 分离为两部分：
 >   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
->   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的重新平衡 (rebalance)、故障恢复 (recovery)、数据同步 (resync) 操作，与 influx-proxy 解耦
+>   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的迁移 (transfer)、压缩 (compact)、导出 (export)、导入 (import)、清理 (cleanup) 操作，与 influx-proxy 解耦
 > - 增加 metrics 监控
 > - 增加 query 缓存
 > - 支持 jump 一致性哈希
@@ -751,16 +751,12 @@ INFLUXDB_LOGGING_LEVEL=info
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
 - **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
-  - **方案一**：使用配套 `influx-tool transfer` 工具进行迁移，无须 influxdb 运行，具有很高的性能
-    - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
-    - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号), 否则会被丢弃；若不满足以上情形则考虑性能较低的方案二或三
-  - **方案二**：使用官方 `influx_inspect export -out` 工具导出所有数据，再使用 `influx -import -path` 导入到 influx proxy
-    - **存在问题**：此方案是以数据库为单位（通过扫描磁盘文件）导出，再（通过 http 接口）导入，整体性能较低、但高于 rebalance 操作
-  - **方案三**：使用老版 `influx-tool -dir` 工具导出部分 measurements 数据，再使用 `influx -import -path` 导入到 influx proxy
-    - **支持特性**：此版本 influx-tool 是老版 [influx-tool v0.1](https://github.com/chengshiwen/influx-tool-v0.1)，支持指定 measurements 列表或范围导出，未来将归并到新版本 [influx-tool](https://github.com/chengshiwen/influx-tool)
-      - 支持 `-measurements` 指定 measurements 列表导出，以英文逗号分隔或者
-      - 支持 `-range` 指定 measurements 起始范围导出，形如 `start,end` 格式
-    - **存在问题**：此方案完全通过 http 接口导出并再导入，适合部分 measurements 数据的场景
+  - **方案一**：使用 `influx-tool transfer` 命令进行迁移，无须 influxdb 运行，具有很高的性能：2-4 GB/min（以实际环境为准）
+    - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) transfer 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
+    - **存在问题**：要求 influxdb 必须停止运行，且迁移的 measurement 和 tags 不能包含特殊字符 `,`(逗号)、` `(空格)、`=`(等号)，否则会被丢弃；对于丢弃的 measurement，可以考虑性能较低的方案二
+  - **方案二**：使用 `influx-tool export` 命令导出数据，再使用 `influx-tool import` 或 `influx -import -path` 导入到 influx proxy
+    - **存在问题**：此方案通过扫描磁盘文件导出，再通过 http 接口导入，导入性能较低、但整体性能高于 rebalance 操作，适合少部分数据的情形
+    - **支持特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) export 支持 `--measurement` 和 `--regexp-measurement` 导出特定 measurement，选项可以设置多次
 
 ### 故障恢复
 
