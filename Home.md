@@ -451,38 +451,6 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ## 版本升级
 
-### v2.0-v2.3 升级到 v2.4
-
-- `-config`：命令行启动参数由 `-proxy` 变更为 `-config`
-- `proxy.json`：对应字段修改适配到最新版本
-  - `circles` 配置增加字段 `name`
-  - `backends` 移除 `cpu_core`
-  - 变更 `fail_data_dir` 为 `data_dir`
-  - 变更 `number_of_replicas` 为 `vnode_size`
-  - 变更 `backend_buffer_max_num` 为 `flush_size`
-  - 变更 `sync_data_time_out` 为 `flush_time`
-  - 变更 `proxy_username` 为 `username`
-  - 变更 `proxy_password` 为 `password`
-  - 新增 `mlog_dir`，支持 rebalance、recovery 和 resync 的迁移日志目录配置
-  - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
-    > - v2.4.1 版本及之前没有 hash_key 配置，默认采用 `url` 哈希策略
-    > - v2.4.2 开始支持 hash_key，支持 `name` 或 `url` 可选值，默认值为 `url`
-    > - v2.4.4 开始，hash_key 支持 `idx`、`name` 或 `url` 可选值，默认值为 `idx`
-    >   - **老版本升级务必注意显示配置为 `url`** ，以支持老版本采用的 `url` 哈希策略
-  - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
-  - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
-  - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
-  - 新增 `idle_timeout`，支持配置服务器 keep-alives 等待的超时时间
-  - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
-  - 新增 `auth_secure`，支持认证加密配置，不启用则使用明文认证的用户和密码
-  - 新增 `https_enabled`、`https_cert`、`https_key`，支持 https 配置
-- `db_list`：访问 influxdb 实例，执行 `show databases` 查看数据库列表，更新到 db_list
-- `hash_key`：v2.0-v2.3 升级到 v2.4 需要修改为 `url`，保证老版本兼容性
-  - 直接部署 v2.4.4+ 使用 `idx` 默认值即可
-- `auth_secure`：若开启了加密认证，需要修改为 `true`
-- `username` 和 `password`：若开启了加密认证，需要重新生成新加密的用户和密码
-  - 加密方法详见 [接口 /encrypt](#接口-encrypt) 说明
-
 ### v2.4 升级到 v2.5
 
 - `proxy.json`：对应字段修改适配到最新版本
