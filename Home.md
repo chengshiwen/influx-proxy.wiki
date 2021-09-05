@@ -426,9 +426,14 @@ INFLUXDB_LOGGING_LEVEL=info
 
 ## 监控
 
-采用 grafana:5.2.4 对各个 influxdb 实例进行监控，执行导入仪表盘的脚本，将创建监控仪表盘：
+采用 grafana:5.2.4 对各个 influxdb 实例进行监控，导入 [dashboard.json](assets/dashboard.json)，将创建监控仪表盘：
 
 [[image/grafana-monitor.png]]
+
+导入方法：
+
+- 导入 Dashboard: Create -> Import -> Upload .json File -> Import，将导入名为 InfluxDB Metrics 的 Dashboard
+- 配置 Data Sources: Add data source -> 创建名字包含 influxdb 且 Type 为 InfluxDB 的数据源，将自动匹配该 Dashboard
 
 监控指标说明：
 
