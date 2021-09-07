@@ -98,6 +98,30 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持 gzip
 - 支持版本信息显示
 
+## 快速开始
+
+### Docker Compose
+
+访问：https://github.com/chengshiwen/influx-proxy/tree/master/docker/quick
+
+下载 [docker-compose.yml](https://github.com/chengshiwen/influx-proxy/blob/master/docker/quick/docker-compose.yml) 和 [proxy.json](https://github.com/chengshiwen/influx-proxy/blob/master/docker/quick/proxy.json)，执行：
+
+```
+docker-compose up -d
+```
+
+将会启动 1 个 influx-proxy 容器（端口为 7076）和 4 个 influxdb 容器
+
+### Docker Alone
+
+自定义修改 [proxy.json](https://github.com/chengshiwen/influx-proxy/blob/master/proxy.json)，执行（注意将 `/path/to/custom/proxy.json` 替换为实际路径）：
+
+```
+docker run -d --name influx-proxy -e TZ=Asia/Shanghai -v /path/to/custom/proxy.json:/etc/influx-proxy/proxy.json chengshiwen/influx-proxy:latest
+```
+
+将会启动 1 个 influx-proxy 容器（端口为 7076）
+
 ## 下载
 
 ### 最新版本
