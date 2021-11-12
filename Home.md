@@ -675,6 +675,7 @@ INFLUXDB_LOGGING_LEVEL=info
 #### v2.6
 
 > - 支持 prometheus 接口 /api/v1/prom/read 和 /api/v1/prom/write
+> - 支持 /metrics 接口
 > - /write 支持 rp 参数
 > - /write 支持 consistency 参数
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
