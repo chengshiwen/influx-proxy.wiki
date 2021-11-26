@@ -103,7 +103,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ### 最新版本
 
-最新稳定版本为 v2.5.7，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
+最新稳定版本为 v2.5.7，适用于生产环境，更新日志详见[更新日志 v2.5.7](#v257)
 
 ### 下载地址
 
@@ -479,6 +479,48 @@ INFLUXDB_LOGGING_LEVEL=info
 ## 更新日志
 
 ### 主要版本
+
+#### v2.4
+
+> - 优化启动信息显示，避免 `read meta error: EOF` 误以为是错误日志
+> - 修复缩容时，旧 influxdb 实例有认证导致无法迁移数据的问题
+> - 修复错误数据清理 clear 操作代码中匿名函数传参不正确导致不能完整清理数据的问题
+> - 修复迁移时可能会有个别数据未迁移的问题
+> - 修复删除语句处理不正确的问题：`delete from`、`drop measurement`
+> - 优化 json 处理性能
+> - 处理数据写入、查询、缓存失败数据重写时，支持更多日志输出
+> - 重构缓存失败数据重写代码逻辑
+> - 优化 db 检查，db 禁止访问时，输出 db 日志信息
+> - 支持写入数据时提前检查不合法的数据，并输出数据日志信息
+> - 配置文件 proxy.json 变更：
+>   - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
+>   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
+>   - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
+>   - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
+>   - 新增 `idle_timeout`，支持配置服务器 keep-alives 等待的超时时间
+>   - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
+> - 支持对 proxy.json 未配置项设置默认值，默认值说明见配置[字段说明](#字段说明)
+> - 支持对 influxdb 实例配置进行检查校验
+> - 支持 http 接口 `/health` 查询所有 influxdb 实例的健康状态
+> - 支持 http 接口 `/replica` 查询 db,measurement 对应数据存储的所有 influxdb 实例副本
+> - 支持所有 http 接口附带 pretty 参数，以美化的 json 格式输出
+> - 重命名 http 接口：
+>   - 迁移进度统计信息查询接口 `/status` 变更为 `/migrate/stats`
+>   - 设置和查询迁移状态标志接口 `/migrating` 变更为 `/migrate/state`
+> - 修复多个 influx-proxy 部署时，rebalance、recovery、resync、clear 状态不一致的问题
+> - 对所有 http 接口添加认证检查，除了接口 `/ping`、`/encrypt` 和 `/decrypt`
+> - 优化所有 http 接口 method 和 auth 检查的代码，提升代码复用性
+> - 完全优化认证加密代码，修改加密密钥
+> - 修复写数据被丢弃的罕见问题：数据没有时间戳、precision 参数不是 ns 的情况
+> - 支持查询语句 `drop database`、`drop series from` 和 `on clause`
+> - 重构 query 代码逻辑，移除正则表达式匹配查询语句的代码，提升查询性能
+> - 优化读写请求错误时的错误信息返回，支持 influxdb shell 正确显示错误信息
+> - 修复重写老版本缓存的失败数据时导致 index out of range 的问题
+> - 支持重启后对已缓存的失败数据进行重写
+> - 支持配置文件配置项检查
+> - 优化读写请求的日志输出
+> - 修复重写缓存失败数据时，db 名称包含转义字符的问题
+> - 迁移数据时支持 field 中包含多种数据类型的情况
 
 #### v2.5.3
 
