@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.6
+# Influx Proxy 说明文档 v2.5.7
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -16,8 +16,8 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
   - [开发](#开发)
   - [部署](#部署)
   - [监控](#监控)
-  - [版本升级](#版本升级)
   - [更新日志](#更新日志)
+  - [版本升级](#版本升级)
   - [常见问题](#常见问题)
   - [HTTP 接口](#http-接口)
 
@@ -74,7 +74,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
-- 若请求中带有 db 和 measurement 信息，使用一致性哈希算法计算出所有 circle 对应的 influxdb 实例，并随机选择一个健康的 influxdb 实例，将请求转发给这个实例
+- 若请求中带有 db 和 measurement 信息，使用一致性哈希算法计算出所有 circle 对应的 influxdb 实例，并依次选择一个健康的 influxdb 实例，将请求转发给这个实例
 - 若请求中只带有 db 信息，则判断为数据库相关的集群查询语句，并将请求转发给该 circle 的所有 influxdb 实例
 - influxdb 实例处理请求，读出数据，返回给 influx-proxy
 - 若是单个实例返回数据，则直接返回 client；若是多个实例返回数据，则合并后返回 client
@@ -90,7 +90,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持数据库分库存储，基于一致性哈希
 - 支持动态扩/缩容、故障恢复、数据同步、数据清理等功能
 - 部署简单，只有二进制程序和配置文件
-- 支持写数据时附带 precision 参数
+- 支持写数据时附加 rp 和 precision 参数
 - 支持 influxdb-java, influxdb shell 和 grafana 接入
 - 支持认证和 https，支持 influxdb 的认证和 https
 - 支持认证信息加密
@@ -103,16 +103,18 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ### 最新版本
 
-最新稳定版本为 v2.5.6，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
+最新稳定版本为 v2.5.7，适用于生产环境，更新日志详见[更新日志 v2.5](#v25)
 
 ### 下载地址
 
-- [influx-proxy-2.5.6-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.6-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-darwin-amd64.zip)
-- [influx-proxy-2.5.6-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-linux-amd64.tar.gz)
-- [influx-proxy-2.5.6-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-linux-amd64.zip)
-- [influx-proxy-2.5.6-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-windows-amd64.tar.gz)
-- [influx-proxy-2.5.6-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.6/influx-proxy-2.5.6-windows-amd64.zip)
+- [influx-proxy-2.5.7-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.7-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-darwin-amd64.zip)
+- [influx-proxy-2.5.7-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.7-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-darwin-amd64.zip)
+- [influx-proxy-2.5.7-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-linux-amd64.tar.gz)
+- [influx-proxy-2.5.7-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-linux-amd64.zip)
+- [influx-proxy-2.5.7-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-windows-amd64.tar.gz)
+- [influx-proxy-2.5.7-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.7/influx-proxy-2.5.7-windows-amd64.zip)
 
 ## 用法
 
@@ -129,10 +131,10 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.6
-Git commit: 3e07ab0
-Build time: 2021-06-18 10:57:05
-Go version: go1.14.15
+Version:    2.5.7
+Git commit: d0d4f14
+Build time: 2021-11-26 09:40:27
+Go version: go1.16.10
 OS/Arch:    linux/amd64
 ```
 
@@ -140,14 +142,14 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2020/12/15 22:31:49.999690 main.go:47: version: 2.5.6, commit: 3e07ab0, build: 2021-06-18 10:57:05
-2020/12/15 22:31:49.999774 config.go:143: 2 circles loaded from file
-2020/12/15 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
-2020/12/15 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
-2020/12/15 22:31:49.999793 config.go:147: hash key: idx
-2020/12/15 22:31:49.999802 config.go:149: db list: [db1 db2]
-2020/12/15 22:31:49.999803 config.go:151: auth: false, encrypt: false
-2020/12/15 22:31:50.000853 main.go:68: http service start, listen on :7076
+2021/12/26 22:31:49.999690 main.go:47: version: 2.5.7, commit: d0d4f14, build: 2021-11-26 09:40:27
+2021/12/26 22:31:49.999774 config.go:143: 2 circles loaded from file
+2021/12/26 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
+2021/12/26 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
+2021/12/26 22:31:49.999793 config.go:147: hash key: idx
+2021/12/26 22:31:49.999802 config.go:149: db list: [db1 db2]
+2021/12/26 22:31:49.999803 config.go:151: auth: false, encrypt: false
+2021/12/26 22:31:50.000853 main.go:68: http service start, listen on :7076
 ```
 
 ## 配置
@@ -294,7 +296,7 @@ docker run -d --name influx-proxy -e TZ=Asia/Shanghai -v /path/to/custom/proxy.j
 - `GRANT`
 - `REVOKE`
 - `KILL`
-- `Explain`
+- `EXPLAIN`
 - `SELECT INTO`
 - `多个语句`，以分号(`;`)分隔
 - `多个 measurement`，以逗号(`,`)分隔
@@ -474,153 +476,15 @@ INFLUXDB_LOGGING_LEVEL=info
   - Series 和 Measurements 的个数，其大小会直接影响内存使用大小
   - Series 的个数 (不包括 `_internal`，其为 influxdb 的内部数据库) 对内存影响最大
 
-## 版本升级
-
-### v2.4 升级到 v2.5
-
-- `proxy.json`：对应字段修改适配到最新版本
-  - 变更 `auth_secure` 为 `auth_encrypt`，语义更清晰
-    > - v2.5.5 开始所有该字段都已经变更，老版本升级务必注意
-  - `backends` 配置增加字段 `auth_encrypt`，支持独立配置 `auth_encrypt`
-    > - v2.5.5 开始新增该字段，用于独立配置是否启用认证加密，老版本升级务必注意
-  - `hash_key`：v2.4 升级到 v2.5 保持 `idx` 即可
-    > - v2.5.3 开始支持 `exi`，一个 circle 中的 influxdb 实例数量大于 10 时建议 `exi`
-  - 移除 `vnode_size`
-  - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
-  - 变更 `mlog_dir` 为 `tlog_dir`
-  - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
-  - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
-  - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
-
 ## 更新日志
 
 ### 主要版本
 
-#### v2.0
-
-> - 2019 年 5 月 31 日发布，具备一致性哈希的基础读写功能，存在着较多 Bug
-
-#### v2.0.2
-
-> - 2020 年 2 月 4 日开始重新维护、进行完全重构
-> - 重构所有代码，优化代码质量，重命名不合理的文件和代码变量
-> - 修复写数据时，若 tag 和 field 是带有空格的字符串导致写入失败的问题
-> - 修复集群语句查询逻辑和处理问题
-> - 配置文件 proxy.json 变更：移除 `cpu_core` 字段
-> - 支持版本信息显示
-
-#### v2.1
-
-> - 重命名部分代码文件、代码变量
-> - 优化认证加密代码
-> - 添加数据迁移核心代码
-> - 添加 **重新平衡** 主要代码：**rebalance**
-> - 添加 **故障恢复** 主要代码：**recovery**
-> - 添加 **数据同步** 主要代码：**resync**
-> - 支持 http 接口 `/status` 查询 rebalance、recovery 和 resync 的迁移进度状态
-> - 修复不合法的 http 参数导致异常的问题
-> - 修复 db 参数解析不正确的问题
-> - 支持 http response 显示版本信息
-
-#### v2.2
-
-> - 修改命令行参数 `-proxy` 为 `-config`
-> - 支持 http 接口 `/ping`
-> - 配置文件 proxy.json 变更：
->   - `circles` 配置增加字段 `name`
->   - `fail_data_dir` 变更为 `data_dir`
->   - `number_of_replicas` 变更为 `vnode_size`
->   - `backend_buffer_max_num` 变更为 `flush_size`
->   - `sync_data_time_out` 变更为 `flush_time`
->   - `proxy_username` 变更为 `username`
->   - `proxy_password` 变更为 `password`
-> - 重命名 http 接口 `/clear_measure` 为 `/clear`
-> - 优化 http 返回的错误信息
-> - 重构优化 http 返回数据的数据结构，更好地兼容各种类型的数据
-> - 修复 influxdb shell 查询部分语句返回失败的问题
-> - 修复数据重复写两次的问题
-> - 支持集群查询语句：
->   - `show retention policies`
->   - `show stats`
->   - `show tag values`
->   - `create database`
-> - 禁止查询语句：`select into from`
-> - 重构优化集群语句查询代码逻辑
-> - 修复 measurement 在特殊转义字符情况下识别错误的问题
-> - 修复数据包含特殊转义字符的情况下，无法完成这些数据迁移的问题
-> - 支持迁移时设置并行处理的 cpu 数量
-> - 支持 gzip，并修复写入、查询数据时存在的 gzip 问题
-> - 修复 db 检查限制的问题
-
-#### v2.3
-
-> - 优化日志输出显示
-> - 完全重构日志模块，移除 logrus 依赖，缩减 4 个日志句柄为 2 个
-> - 优化认证检查逻辑
-> - 配置文件 proxy.json 变更：
->   - 新增 `mlog_dir`，支持 rebalance、recovery 和 resync 的迁移日志目录配置
->   - 新增 `auth_secure`，支持认证加密配置，不启用则使用明文认证的用户和密码
->   - 新增 `https_enabled`、`https_cert`、`https_key`，支持 https 配置
-> - 支持 influx-proxy 的 https，以及 influxdb 实例的 https 访问
-> - 移除 MigrateFlagStatus 相关的冗余代码逻辑
-> - 重命名部分 http 查询参数：如 circle_num 改为 circle_id，last_seconds 改为 seconds
-> - 修复查询数据时，当所有 circle 都不是健康运行的状态下导致进入死循环的问题
-> - 简化 rebalance、recovery 和 resync 相关代码
-> - 重构优化错误数据清理代码逻辑：clear
-> - 完全重构处理 influxdb 实例涉及数据写入、查询、缓存失败数据重写等代码逻辑
-> - 支持部分 influxdb 实例不可用时，返回相应错误信息显示
-> - 修复写入数据时，没有带时间戳导致各个 influxdb 实例写入系统时间不一致的问题
-> - 丰富 rebalance、recovery 和 resync 的迁移状态信息
-> - 支持 rebalance、recovery 和 resync 迁移时使用 gzip 传输数据，提升迁移性能
-
-#### v2.4
-
-> - 优化启动信息显示，避免 `read meta error: EOF` 误以为是错误日志
-> - 修复缩容时，旧 influxdb 实例有认证导致无法迁移数据的问题
-> - 修复错误数据清理 clear 操作代码中匿名函数传参不正确导致不能完整清理数据的问题
-> - 修复迁移时可能会有个别数据未迁移的问题
-> - 修复删除语句处理不正确的问题：`delete from`、`drop measurement`
-> - 优化 json 处理性能
-> - 处理数据写入、查询、缓存失败数据重写时，支持更多日志输出
-> - 重构缓存失败数据重写代码逻辑
-> - 优化 db 检查，db 禁止访问时，输出 db 日志信息
-> - 支持写入数据时提前检查不合法的数据，并输出数据日志信息
-> - 配置文件 proxy.json 变更：
->   - 新增 `hash_key`，配置说明见配置[字段说明](#字段说明)
->   - 新增 `check_interval`，支持配置后端实例检查存活的间隔时间
->   - 新增 `rewrite_interval`，支持配置后端实例重写数据的间隔时间
->   - 新增 `write_timeout`，支持配置后端实例写数据的超时时间
->   - 新增 `idle_timeout`，支持配置服务器 keep-alives 等待的超时时间
->   - 新增 `log_enabled`，支持输出 debug 日志信息用于故障排查
-> - 支持对 proxy.json 未配置项设置默认值，默认值说明见配置[字段说明](#字段说明)
-> - 支持对 influxdb 实例配置进行检查校验
-> - 支持 http 接口 `/health` 查询所有 influxdb 实例的健康状态
-> - 支持 http 接口 `/replica` 查询 db,measurement 对应数据存储的所有 influxdb 实例副本
-> - 支持所有 http 接口附带 pretty 参数，以美化的 json 格式输出
-> - 重命名 http 接口：
->   - 迁移进度统计信息查询接口 `/status` 变更为 `/migrate/stats`
->   - 设置和查询迁移状态标志接口 `/migrating` 变更为 `/migrate/state`
-> - 修复多个 influx-proxy 部署时，rebalance、recovery、resync、clear 状态不一致的问题
-> - 对所有 http 接口添加认证检查，除了接口 `/ping`、`/encrypt` 和 `/decrypt`
-> - 优化所有 http 接口 method 和 auth 检查的代码，提升代码复用性
-> - 完全优化认证加密代码，修改加密密钥
-> - 修复写数据被丢弃的罕见问题：数据没有时间戳、precision 参数不是 ns 的情况
-> - 支持查询语句 `drop database`、`drop series from` 和 `on clause`
-> - 重构 query 代码逻辑，移除正则表达式匹配查询语句的代码，提升查询性能
-> - 优化读写请求错误时的错误信息返回，支持 influxdb shell 正确显示错误信息
-> - 修复重写老版本缓存的失败数据时导致 index out of range 的问题
-> - 支持重启后对已缓存的失败数据进行重写
-> - 支持配置文件配置项检查
-> - 优化读写请求的日志输出
-> - 修复重写缓存失败数据时，db 名称包含转义字符的问题
-> - 迁移数据时支持 field 中包含多种数据类型的情况
-
-#### v2.5
+#### v2.5.3
 
 > - 配置文件 proxy.json 变更：
->   - 变更 `auth_secure` 为 `auth_encrypt`
->   - `backends` 配置增加字段 `auth_encrypt`，支持独立配置 `auth_encrypt`
->   - `hash_key` 支持 `exi`，即扩展索引，默认依然为 `idx`
+>   - `backends` 配置增加字段 `auth_secure`，支持独立配置 `auth_secure`
+>   - `hash_key` 新增支持 `exi`，一个 circle 中的 influxdb 实例数量大于 10 时建议 `exi`，即扩展索引，默认依然为 `idx`
 >   - 移除 `vnode_size`
 >   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
 >   - 变更 `mlog_dir` 为 `tlog_dir`
@@ -631,28 +495,14 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - 写入性能提升：移除互斥锁，添加协程池，关键函数性能优化
 >   - 查询性能提升：增加查询哈希的缓存，集群语句查询并发性能优化
 >   - 迁移性能提升：添加协程池，分批查询、多批并行写入性能优化
+>   - 更换高性能库：compress/gzip 更换为 klauspost/pgzip
 >   - 健康接口性能提升：并行查询性能优化
 > - 问题修复及优化：
 >   - 修复写入数据语句有前置空格导致无法写入的问题
 >   - 修复 field 中字符串包含反斜杠 "\\" 导致无法写入的问题
 >   - 修复重新平衡、故障恢复、数据同步等迁移操作不支持包含双引号的 measurement
 >   - 统一优化错误信息的返回格式为 json
->   - 优化日志输出，增加启动版本信息显示
 >   - 重新平衡、故障恢复、数据同步等迁移操作支持错误重试，最多 10 次
->   - 修复迁移操作中 int64 转换为 float64 导致精度丢失的问题
->   - 优化迁移操作中时间解析的性能
->   - 修复并发情况下认证读写竞争的问题
->   - 修复一些情况下存在数据竞争的问题
->   - 修复少数情况下从查询语句中获取 measurement 错误的问题
->   - 重构查询器的代码，对集群语句改为查询并集的策略
->   - 优化 influxdb 实例故障时的查询策略
->   - 支持 subquery 语句（仅针对单个 measurement）
->   - 支持 yaml/toml 格式的配置文件
->   - 修复 windows 上的 issue [#11](https://github.com/chengshiwen/influx-proxy/issues/11)
->   - 支持 retention policy 的查询语句，包括 crate、alter、drop
->   - 支持 `db.rp.measurement` 的 from 子句查询
->   - 修复 gzip 压缩错误，替换为 compress/gzip 以保证兼容性
->   - 禁止 `_internal` 数据库查询
 >   - 代码、结构调整优化，逻辑、结构更清晰
 > - 重命名 http 接口：
 >   - 数据清理接口 `/clear` 变更为 `/cleanup`
@@ -670,28 +520,70 @@ INFLUXDB_LOGGING_LEVEL=info
 >   - `/transfer/state`：请求参数 migrating 变更为 transferring，返回 body 部分更新，详见 [接口 /transfer/state](#接口-transferstate)
 >   - `/transfer/stats`：返回 body 部分更新，详见 [接口 /transfer/stats](#接口-transferstats)
 
+#### v2.5.4
+
+> - 优化日志输出，增加启动版本信息显示
+> - 优化 influxdb 实例故障时的查询策略
+
+#### v2.5.5
+
+> - 修复迁移操作中 int64 转换为 float64 导致精度丢失的问题
+> - 优化迁移操作中时间解析的性能
+> - 修复并发情况下认证读写竞争的问题
+> - 修复一些情况下存在数据竞争的问题
+> - 修复少数情况下从查询语句中获取 measurement 错误的问题
+> - 重构查询器的代码，对集群语句改为查询并集的策略
+> - 配置文件 proxy.json：所有 `auth_secure` 变更为 `auth_encrypt`（包括`backends`），语义更清晰
+
+#### v2.5.6
+
+> - 支持 retention policy 的查询语句
+>   - `create retention policy`
+>   - `alter retention policy`
+>   - `drop retention policy`
+> - 支持 `db.rp.measurement` 的 from 子句查询
+> - 支持 subquery 语句（仅针对单个 measurement）
+> - 支持 yaml/toml 格式的配置文件
+> - 修复 windows 上的 issue [#11](https://github.com/chengshiwen/influx-proxy/issues/11)
+> - 修复 gzip 压缩错误，替换为 compress/gzip 以保证兼容性
+> - 禁止 `_internal` 数据库查询
+
+#### v2.5.7
+
+> - /write 接口支持 rp 参数 [#22](https://github.com/chengshiwen/influx-proxy/issues/22)
+> - 修复 field 中字符串包含反斜杠 "\\\\" 导致无法写入的问题
+> - 优化 query 请求时的 write_only 判断
+> - 添加 docker 构建文件和快速启动
+
 ### 演进路线
-
-#### v2.6
-
-> - 支持 prometheus 接口 /api/v1/prom/read 和 /api/v1/prom/write
-> - 支持 /metrics 接口
-> - /write 支持 rp 参数
-> - /write 支持 consistency 参数
-> - 支持 show cardinality 相关查询语句（show series cardinality 等）
-> - 支持 udp 协议
-> - 支持 write_only 配置
-> - 支持分号分隔的多语句查询
 
 #### v3.0
 
 > - 将 influx-proxy 分离为两部分：
 >   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
 >   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的迁移 (transfer)、压缩 (compact)、导出 (export)、导入 (import)、清理 (cleanup) 操作，与 influx-proxy 解耦
-> - 增加 metrics 监控
-> - 增加 query 缓存
-> - 支持 jump 一致性哈希
 > - 适配 influxdb v2
+> - 支持 udp 协议
+> - 支持分号分隔的多语句查询
+> - 支持 show cardinality 相关查询语句（show series cardinality 等）
+> - 支持 prometheus 接口 /api/v1/prom/read 和 /api/v1/prom/write
+> - 增加 metrics 监控，支持 /metrics 接口
+> - 支持 jump 一致性哈希
+
+## 版本升级
+
+### v2.4 升级到 v2.5
+
+- `proxy.json`：对应字段修改适配到最新版本
+  - v2.5.3 开始，`backends` 配置增加字段 `auth_secure`，支持独立配置是否启用认证加密
+  - v2.5.5 开始，所有 `auth_secure` 变更为 `auth_encrypt`（包括`backends`），语义更清晰
+  - 保持：`hash_key` 保持 `idx` 不变即可
+  - 移除 `vnode_size`
+  - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
+  - 变更 `mlog_dir` 为 `tlog_dir`
+  - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
+  - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
+  - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
 
 ## 常见问题
 
@@ -837,7 +729,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.6
+X-Influxdb-Version: 2.5.7
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -924,6 +816,7 @@ POST http://127.0.0.1:7076/write
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- | :---------- |
 | db=\<database> | 必须 | 设置数据库 |
+| rp=\<retention_policy_name> | 可选 | 设置写入数据的保留策略，未指定则写入 `DEFAULT` 的保留策略 |
 | precision=[ns,u,ms,s,m,h] | 可选 | 设置写入数据时间戳的单位，默认为 ns |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -936,7 +829,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.6
+X-Influxdb-Version: 2.5.7
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -946,7 +839,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.6
+X-Influxdb-Version: 2.5.7
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -956,7 +849,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.6
+X-Influxdb-Version: 2.5.7
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -1014,7 +907,8 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
                 "url": "http://127.0.0.1:8086",
                 "active": true,
                 "backlog": false,
-                "rewrite": false,
+                "rewriting": false,
+                "write_only": false,
                 "healthy": true,
                 "stats": {
                     "db1": {
@@ -1041,14 +935,15 @@ circle：
 - **id**：circle id
 - **name**：circle 名称
 - **active**：circle 的所有 influxdb 实例是否都存活，若为 false 即表示进入 **全写少读** 状态
-- **write_only**：circle 是否为只写状态
+- **write_only**：circle 是否为只写状态（至少有一个 influxdb 实例是只写状态）
 
 backends：
 - **name**：influxdb 实例名称
 - **url**：influxdb 实例 url
 - **active**：influxdb 实例是否存活
 - **backlog**：influx-proxy 是否有 influxdb 实例堆积的缓存失败数据
-- **rewrite**：influx-proxy 是否正在重写缓存失败数据到相应的 influxdb 实例
+- **rewriting**：influx-proxy 是否正在重写缓存失败数据到相应的 influxdb 实例
+- **write_only**：influxdb 实例 是否为只写状态
 - **healthy**：influxdb 实例的数据是否是健康的，即 stats 中所有的 incorrect 为 0 表示健康
 - **stats**：influxdb 实例的健康状态统计
   - **db**：influxdb 实例上的 db 名称

@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.6
+# HTTP Endpoints v2.5.7
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -79,7 +79,8 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
                 "url": "http://127.0.0.1:8086",
                 "active": true,
                 "backlog": false,
-                "rewrite": false,
+                "rewriting": false,
+                "write_only": false,
                 "healthy": true,
                 "stats": {
                     "db1": {
@@ -106,14 +107,15 @@ circle:
 - **id**: circle id
 - **name**: circle name
 - **active**: whether all influxdb instances of circle are active
-- **write_only**: whether circle is write-only
+- **write_only**: whether circle is write-only (at least one influxdb instance is write-only)
 
 backends:
 - **name**: influxdb name
 - **url**: influxdb url
 - **active**: whether the influxdb is running
 - **backlog**: is there failed data in the cache file to influxdb
-- **rewrite**: whether the cache data is being rewritten to influxdb
+- **rewriting**: whether the cache data is being rewritten to influxdb
+- **write_only**: whether influxdb is write-only
 - **healthy**: whether influxdb is healthy, it's true when each incorrect equals 0 in stats
 - **stats**: influxdb stats of databases
   - **db**: influxdb database
