@@ -156,7 +156,7 @@ $ ./influx-proxy -config proxy.json
 
 ### 配置示例
 
-一份配置文件示例如下，采用 JSON 格式：
+一份配置文件示例如下，采用 JSON 格式（也可以使用 [YAML](https://github.com/chengshiwen/influx-proxy/blob/master/conf/proxy.yaml) 或者 [TOML](https://github.com/chengshiwen/influx-proxy/blob/master/conf/proxy.toml) 格式）：
 
 ```json
 {
