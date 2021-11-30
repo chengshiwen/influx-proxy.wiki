@@ -142,14 +142,14 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2021/12/26 22:31:49.999690 main.go:47: version: 2.5.7, commit: d0d4f14, build: 2021-11-26 09:40:27
-2021/12/26 22:31:49.999774 config.go:143: 2 circles loaded from file
-2021/12/26 22:31:49.999788 config.go:145: circle 0: 2 backends loaded
-2021/12/26 22:31:49.999791 config.go:145: circle 1: 2 backends loaded
-2021/12/26 22:31:49.999793 config.go:147: hash key: idx
-2021/12/26 22:31:49.999802 config.go:149: db list: [db1 db2]
-2021/12/26 22:31:49.999803 config.go:151: auth: false, encrypt: false
-2021/12/26 22:31:50.000853 main.go:68: http service start, listen on :7076
+2021/11/26 17:31:49.999690 main.go:47: version: 2.5.7, commit: d0d4f14, build: 2021-11-26 09:40:27
+2021/11/26 17:31:49.999774 config.go:143: 2 circles loaded from file
+2021/11/26 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
+2021/11/26 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
+2021/11/26 17:31:49.999793 config.go:147: hash key: idx
+2021/11/26 17:31:49.999802 config.go:149: db list: [db1 db2]
+2021/11/26 17:31:49.999803 config.go:151: auth: false, encrypt: false
+2021/11/26 17:31:50.000853 main.go:68: http service start, listen on :7076
 ```
 
 ## 配置
