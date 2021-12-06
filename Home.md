@@ -74,7 +74,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 - client 请求 load balance 地址
 - load balance 根据负载均衡算法选择一个 influx-proxy 转发请求
-- 若请求中带有 db 和 measurement 信息，使用一致性哈希算法计算出所有 circle 对应的 influxdb 实例，并依次选择一个健康的 influxdb 实例，将请求转发给这个实例
+- 若请求中带有 db 和 measurement 信息，使用一致性哈希算法计算出所有 circle 对应的 influxdb 实例，并随机选择一个健康的 influxdb 实例，将请求转发给这个实例
 - 若请求中只带有 db 信息，则判断为数据库相关的集群查询语句，并将请求转发给该 circle 的所有 influxdb 实例
 - influxdb 实例处理请求，读出数据，返回给 influx-proxy
 - 若是单个实例返回数据，则直接返回 client；若是多个实例返回数据，则合并后返回 client
@@ -132,9 +132,9 @@ Usage of ./influx-proxy:
 ```
 $ ./influx-proxy -version
 Version:    2.5.7
-Git commit: d0d4f14
-Build time: 2021-11-26 09:40:27
-Go version: go1.16.10
+Git commit: c7772a1
+Build time: 2021-12-06 20:41:15
+Go version: go1.16.11
 OS/Arch:    linux/amd64
 ```
 
@@ -142,14 +142,14 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2021/11/26 17:31:49.999690 main.go:47: version: 2.5.7, commit: d0d4f14, build: 2021-11-26 09:40:27
-2021/11/26 17:31:49.999774 config.go:143: 2 circles loaded from file
-2021/11/26 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
-2021/11/26 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
-2021/11/26 17:31:49.999793 config.go:147: hash key: idx
-2021/11/26 17:31:49.999802 config.go:149: db list: [db1 db2]
-2021/11/26 17:31:49.999803 config.go:151: auth: false, encrypt: false
-2021/11/26 17:31:50.000853 main.go:68: http service start, listen on :7076
+2021/12/07 17:31:49.999690 main.go:47: version: 2.5.7, commit: c7772a1, build: 2021-12-06 20:41:15
+2021/12/07 17:31:49.999774 config.go:143: 2 circles loaded from file
+2021/12/07 17:31:49.999788 config.go:145: circle 0: 2 backends loaded
+2021/12/07 17:31:49.999791 config.go:145: circle 1: 2 backends loaded
+2021/12/07 17:31:49.999793 config.go:147: hash key: idx
+2021/12/07 17:31:49.999802 config.go:149: db list: [db1 db2]
+2021/12/07 17:31:49.999803 config.go:151: auth: false, encrypt: false
+2021/12/07 17:31:50.000853 main.go:68: http service start, listen on :7076
 ```
 
 ## 配置
@@ -594,7 +594,8 @@ INFLUXDB_LOGGING_LEVEL=info
 
 > - /write 接口支持 rp 参数 [#22](https://github.com/chengshiwen/influx-proxy/issues/22)
 > - 修复 field 中字符串包含反斜杠 "\\\\" 导致无法写入的问题
-> - 优化 query 请求时的 write_only 判断
+> - 优化 query 请求时的 is_writing 和 write_only 判断
+> - 优化 backends unavailable 时的 query 请求
 > - 添加 docker 构建文件和快速启动
 
 ### 演进路线
