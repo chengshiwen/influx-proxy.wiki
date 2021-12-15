@@ -596,7 +596,7 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 修复 field 中字符串包含反斜杠 "\\\\" 导致无法写入的问题
 > - 优化 query 请求时的 is_writing 和 write_only 判断
 > - 优化 backends unavailable 时的 query 请求
-> - 添加 docker 构建文件和快速启动
+> - 添加 [docker](#快速开始) 构建文件和快速启动
 
 ### 演进路线
 
