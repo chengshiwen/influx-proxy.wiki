@@ -102,11 +102,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 下载
 
-### 最新版本
-
-最新稳定版本为 v2.5.8，适用于生产环境，更新日志详见[更新日志 v2.5.8](#v258)
-
-### 下载地址
+最新稳定版本为 v2.5.8，适用于生产环境，更新日志详见[更新日志 v2.5.8](#v258)，下载地址：
 
 - [influx-proxy-2.5.8-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.8/influx-proxy-2.5.8-darwin-amd64.tar.gz)
 - [influx-proxy-2.5.8-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.8/influx-proxy-2.5.8-darwin-amd64.zip)
@@ -125,7 +121,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 $ ./influx-proxy -h
 Usage of ./influx-proxy:
   -config string
-      proxy config file (default "proxy.json")
+      proxy config file with json/yaml/toml format (default "proxy.json")
   -version
       proxy version
 ```
