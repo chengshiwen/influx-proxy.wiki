@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.7
+# HTTP Endpoints v2.5.8
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -19,6 +19,8 @@ The Influx Proxy API provides a simple way to interact with the influx proxy ser
 | [/cleanup](#cleanup-http-endpoint) | Use `/cleanup` to cleanup misplaced measurements of specific circle. |
 | [/transfer/state](#transferstate-http-endpoint) | Use `/transfer/state` to get or set transfer state. |
 | [/transfer/stats](#transferstats-http-endpoint) | Use `/transfer/stats` to query transfer stats when transferring. |
+| [/api/v1/prom/read](#apiv1promread-http-endpoint) | Use `/api/v1/prom/read` for prometheus remote read. |
+| [/api/v1/prom/write](#apiv1promwrite-http-endpoint) | Use `/api/v1/prom/write` for prometheus remote write. |
 | [/debug/pprof](#debugpprof-http-endpoint) | Use `/debug/pprof` to generate profiles for troubleshooting. |
 
 The following sections assume your InfluxDB Proxy instance is running on `127.0.0.1:7076` and HTTPS is not enabled.
@@ -507,6 +509,18 @@ $ curl 'http://127.0.0.1:7076/transfer/stats?circle_id=0&type=rebalance&pretty=t
     }
 }
 ```
+
+### `/api/v1/prom/read` HTTP endpoint
+
+official reference:
+
+* [Prometheus endpoints support in InfluxDB](https://docs.influxdata.com/influxdb/v1.8/supported_protocols/prometheus/)
+
+### `/api/v1/prom/write` HTTP endpoint
+
+official reference:
+
+* [Prometheus endpoints support in InfluxDB](https://docs.influxdata.com/influxdb/v1.8/supported_protocols/prometheus/)
 
 ### `/debug/pprof` HTTP endpoint
 
