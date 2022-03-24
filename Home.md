@@ -609,8 +609,7 @@ INFLUXDB_LOGGING_LEVEL=info
 > - 修复并行查询和 gzip 压缩在少数情形下可能存在的内存泄露
 > - 修复 show retention policies 在少数情形下可能出现数组越界的问题
 > - 优化查询时 invalid format 日志的输出
-> - 配置文件 proxy.json 变更：
->   - `backends` 配置增加字段 `write_only`，支持配置实例为 只写 状态
+> - 配置文件 proxy.json：`backends` 配置增加字段 `write_only`，支持配置实例为 只写 状态
 
 ### 演进路线
 
