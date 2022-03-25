@@ -131,23 +131,23 @@ Usage of ./influx-proxy:
 ```
 $ ./influx-proxy -version
 Version:    2.5.8
-Git commit: a1437a0
-Build time: 2022-03-24 17:27:08
+Git commit: 92b3e77
+Build time: 2022-03-25 10:56:40
 Go version: go1.16.15
-OS/Arch:    darwin/amd64
+OS/Arch:    linux/amd64
 ```
 
 程序启动命令：
 
 ```
 $ ./influx-proxy -config proxy.json
-2022/03/24 18:35:41.188792 main.go:52: version: 2.5.8, commit: a1437a0, build: 2022-03-24 17:27:08
-2022/03/24 18:35:41.188823 config.go:148: 2 circles loaded from file
-2022/03/24 18:35:41.188830 config.go:150: circle 0: 2 backends loaded
-2022/03/24 18:35:41.188833 config.go:150: circle 1: 2 backends loaded
-2022/03/24 18:35:41.188836 config.go:152: hash key: idx
-2022/03/24 18:35:41.188839 config.go:156: auth: false, encrypt: false
-2022/03/24 18:35:41.191143 main.go:67: http service start, listen on :7076
+2022/03/25 10:59:30.215177 main.go:52: version: 2.5.8, commit: 92b3e77, build: 2022-03-25 10:56:40
+2022/03/25 10:59:30.215214 config.go:146: 2 circles loaded from file
+2022/03/25 10:59:30.215225 config.go:148: circle 0: 2 backends loaded
+2022/03/25 10:59:30.215228 config.go:148: circle 1: 2 backends loaded
+2022/03/25 10:59:30.215230 config.go:150: hash key: idx
+2022/03/25 10:59:30.215233 config.go:154: auth: false, encrypt: false
+2022/03/25 10:59:30.217212 main.go:67: http service start, listen on :7076
 ```
 
 ## 配置
