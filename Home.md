@@ -410,45 +410,239 @@ InfluxDB-Java 使用示例如下：
 
 #### 配置建议
 
-**配置文件 (influxdb.conf)**：
+**常见选项的默认配置 (influxdb.conf)**：
 
-```
-reporting-disabled = true         # 禁用报告，默认为 false
+```toml
+# 禁止报告开关，默认 每 24 小时往 usage.influxdata.com 发送报告
+reporting-disabled = false
+# 用于备份和恢复的 RPC 服务的绑定地址
+bind-address = "127.0.0.1:8088"
+
 [meta]
-dir = "/var/lib/influxdb/meta"    # 元信息目录
+  # 元数据存储目录
+  dir = "/var/lib/influxdb/meta"
+  # retention policy 自动创建开关
+  retention-autocreate = true
+  # 元数据服务日志开关
+  logging-enabled = true
+
 [data]
-dir = "/var/lib/influxdb/data"    # 数据目录
-wal-dir = "/var/lib/influxdb/wal" # 预写目录
-wal-fsync-delay = "10ms"          # SSD 设置为 0s，非 SSD 推荐设置为 0ms-100ms
-index-version = "tsi1"            # tsi1 磁盘索引，inmem 内存索引需要大量内存
-query-log-enabled = true          # 查询的日志，默认是 true
-cache-max-memory-size = "1g"      # 分片缓存写入的最大内存大小，默认是 1g
+  # 数据目录
+  dir = "/var/lib/influxdb/data"
+  # 预写日志目录（write ahead log）
+  wal-dir = "/var/lib/influxdb/wal"
+  # fsync 调用之前的写等待时间，默认为 0s，SSD 设置为 0s，非 SSD 推荐设置为 0ms-100ms
+  wal-fsync-delay = "0s"
+  # inmem 内存索引（需要大量内存），tsi1 基于磁盘的时序索引
+  index-version = "inmem"
+  # 查询日志开关
+  query-log-enabled = true
+  # 分片缓存在拒绝 /write 请求前能写入的最大内存大小，默认为 1g
+  cache-max-memory-size = "1g"
+  # tsm 引擎将快照缓存并将其写入 tsm 文件的缓存大小，完成后释放内存
+  cache-snapshot-memory-size = "25m"
+  # 持续一段时间后，如果分片没有收到写入或删除，tsm 引擎将对缓存进行快照并将其写入新的 TSM 文件
+  cache-snapshot-write-cold-duration = "10m"
+  # 持续一段时间后，如果 tsm 引擎未收到写入或删除，tsm 引擎将压缩分片中的所有 TSM 文件
+  compact-full-write-cold-duration = "4h"
+  # tsm 压缩每秒写入磁盘的最大数据量，短暂突发期间可以被设置为 compact-throughput-burst
+  compact-throughput = "48m"
+  # tsm 压缩在短暂突发期间每秒写入磁盘的最大数据量
+  compact-throughput-burst = "48m"
+  # 最大并发压缩数，默认值 0 会将 50% 的 CPU 核心数用于压缩
+  max-concurrent-compactions = 0
+  # inmem 设置项：在删除写入之前每个数据库允许的 series 的最大数量，设置 0 则不限制
+  max-series-per-database = 1000000
+  # inmem 设置项：每个 tag 键允许的 tag 值的最大数量，设置 0 则不限制
+  max-values-per-tag = 100000
+  # tsi1 设置项：预写日志 wal 文件将压缩为索引文件时的阈值大小
+  # 较小的阈值将导致日志文件更快地压缩，并导致较低的堆内存使用量，但会以写入吞吐量为代价
+  # 更大的阈值将不会频繁地压缩，在内存中存储更多的 series，并提供更高的写入吞吐量
+  max-index-log-file-size = "1m"
+  # tsi1 设置项：tsi 索引中用于存储先前计算的 series 结果的内部缓存大小
+  # 缓存结果将从缓存中快速返回，而不需要对匹配 tag 键值的后续查询进行重新计算
+  # 将此值设置为 0 将禁用缓存，这可能会导致查询性能问题
+  series-id-set-cache-size = 100
+
 [coordinator]
-write-timeout = "20s"             # 写入请求超时时间，默认为 10s
+  # 写入请求超时时间
+  write-timeout = "10s"
+  # 最大并发查询数，默认值 0 表示不限制
+  max-concurrent-queries = 0
+  # 在终止查询之前允许执行查询的最长持续时间，默认值 0 表示不限制
+  query-timeout = "0s"
+  # 慢查询的最大持续时间，一个查询超出该时间将打印 Detected slow query 日志
+  # 默认值 0s 表示不记录慢查询
+  log-queries-after = "0s"
+
+[retention]
+  # 执行保留策略并淘汰旧数据开关
+  enabled = true
+  # 执行保留策略的检查时间间隔
+  check-interval = "30m0s"
+
+[monitor]
+  # 内部记录统计信息开关，生产环境中若数据量较大，建议关闭
+  store-enabled = true
+  # 记录统计信息的数据库
+  store-database = "_internal"
+  # 记录统计信息的时间间隔
+  store-interval = "10s"
+
 [http]
-bind-address = ":8086"            # 绑定地址，需要绑定 ip:port 时使用
-auth-enabled = false              # 认证开关，默认是 false
-log-enabled = true                # http 请求日志，默认是 true
+  # http 开关
+  enabled = true
+  # http 绑定地址
+  bind-address = ":8086"
+  # 认证开关
+  auth-enabled = false
+  # http 请求日志
+  log-enabled = true
+  # 详细写入日志开关
+  write-tracing = false
+  # flux 查询开关
+  flux-enabled = false
+  # flux 查询日志开关
+  flux-log-enabled = false
+  # pprof http 开关，用于故障排除和监控
+  pprof-enabled = true
+  # 启用 /pprof 端点并绑定到 localhost:6060，用于调试启动性能问题
+  debug-pprof-enabled = false
+  # https 开关
+  https-enabled = false
+  # https 证书
+  https-certificate = "/etc/ssl/influxdb.pem"
+  # https 私钥
+  https-private-key = ""
+  # 查询返回的最大行数，默认值 0 允许无限制
+  max-row-limit = 0
+  # 最大连接数，超过限制的新连接将被丢弃，默认值 0 禁用限制
+  max-connection-limit = 0
+  # 客户端请求 body 的最大大小（以字节为单位），设置为 0 则禁用限制
+  max-body-size = 25000000
+  # 访问日志路径，若设置并当 log-enabled 启用时，请求日志将写入到该文件
+  # 默认则写入 stderr，与 influxdb 日志混合在一起
+  access-log-path = ""
+  # 请求记录状态过滤，例如 ["4xx", "5xx"]，默认 [] 表示无过滤，所有请求被记录打印
+  access-log-status-filters = []
+  # 最大并发处理的写入数，设置为 0 则禁用限制
+  max-concurrent-write-limit = 0
+  # 最大排队等待处理的写入数，设置为 0 则禁用限制
+  max-enqueued-write-limit = 0
+  # 写入在待处理队列中等待的最大持续时间
+  # 设置为 0 或将 max-concurrent-write-limit 设置为 0 则禁用限制
+  enqueued-write-timeout = "30s"
+
 [logging]
-level = "info"                    # 日志等级，error、warn、info(默认)、debug
+  # 日志等级，error、warn、info(默认)、debug
+  level = "info"
+```
+
+**重点配置 (influxdb.conf)**：
+
+```toml
+# 禁用报告，默认为 false
+reporting-disabled = true
+
+[meta]
+  # 元数据存储目录
+  dir = "/var/lib/influxdb/meta"
+
+[data]
+  # 数据目录
+  dir = "/var/lib/influxdb/data"
+  # 预写日志目录（write ahead log）
+  wal-dir = "/var/lib/influxdb/wal"
+  # fsync 调用之前的写等待时间，默认为 0s，SSD 设置为 0s，非 SSD 推荐设置为 0ms-100ms
+  # 若要降低磁盘 io，则适当调大
+  wal-fsync-delay = "20ms"
+  # inmem 内存索引（需要大量内存），tsi1 基于磁盘的时序索引，默认为 inmem
+  index-version = "tsi1"
+  # 分片缓存在拒绝 /write 请求前能写入的最大内存大小，默认为 1g
+  # 若服务器内存较小，则适当调小；若要降低磁盘 io，则适当调大
+  cache-max-memory-size = "1g"
+  # tsm 引擎将快照缓存并将其写入 tsm 文件的缓存大小，完成后释放内存，默认为 25m
+  # 若服务器内存较小，则适当调小；若要降低磁盘 io，则适当调大
+  cache-snapshot-memory-size = "25m"
+  # 持续一段时间后，如果分片没有收到写入或删除，tsm 引擎将对缓存进行快照并将其写入新的 TSM 文件，默认为 10m
+  # 若要降低 cpu 压缩计算和磁盘 io，则适当调大，但避免时间过长一直占用内存
+  cache-snapshot-write-cold-duration = "10m"
+  # 持续一段时间后，如果 tsm 引擎未收到写入或删除，tsm 引擎将压缩分片中的所有 TSM 文件，默认为 4h
+  # 若要降低 cpu 压缩计算和磁盘 io，则适当调大，例如 24h
+  compact-full-write-cold-duration = "24h"
+  # tsm 压缩每秒写入磁盘的最大数据量，默认为 48m
+  # 若要降低磁盘 io，则适当调大
+  compact-throughput = "48m"
+  # tsm 压缩在短暂突发期间每秒写入磁盘的最大数据量，默认为 48m
+  # 若要降低磁盘 io，则适当调大
+  compact-throughput-burst = "48m"
+  # 最大并发压缩数，默认值 0 会将 50% 的 CPU 核心数用于压缩
+  # 若要降低 cpu 压缩计算和磁盘 io，则适当调小，但避免过小导致压缩周期变长
+  max-concurrent-compactions = 0
+  # tsi1 设置项：预写日志 wal 文件将压缩为索引文件时的阈值大小
+  # 较小的阈值将导致日志文件更快地压缩，并导致较低的堆内存使用量，但会以写入吞吐量为代价
+  # 更大的阈值将不会频繁地压缩，在内存中存储更多的 series，并提供更高的写入吞吐量
+  # 若要降低 cpu 压缩计算和磁盘 io，则适当调大，但避免过大导致一直占用内存
+  # 若服务器内存较小，则适当调小或保持不变
+  max-index-log-file-size = "1m"
+  # tsi1 设置项：tsi 索引中用于存储先前计算的 series 结果的内部缓存大小
+  # 缓存结果将从缓存中快速返回，而不需要对匹配 tag 键值的后续查询进行重新计算
+  # 将此值设置为 0 将禁用缓存，这可能会导致查询性能问题
+  # 若服务器内存较小，则适当调小
+  series-id-set-cache-size = 100
+
+[coordinator]
+  # 写入请求超时时间，默认为 10s
+  write-timeout = "20s"
+
+[monitor]
+  # 内部记录统计信息开关，生产环境中若数据量较大，建议关闭
+  store-enabled = true
+  # 记录统计信息的时间间隔，生产环境中若数据量较大，但需要开启监控，则调大间隔
+  store-interval = "10s"
 ```
 
 **环境变量 (supervisor/docker/k8s)**：
 
-```
+```sh
 INFLUXDB_REPORTING_DISABLED=true
 INFLUXDB_META_DIR=/var/lib/influxdb/meta
 INFLUXDB_DATA_DIR=/var/lib/influxdb/data
 INFLUXDB_DATA_WAL_DIR=/var/lib/influxdb/wal
-INFLUXDB_DATA_WAL_FSYNC_DELAY=10ms
+INFLUXDB_DATA_WAL_FSYNC_DELAY=20ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
-INFLUXDB_DATA_QUERY_LOG_ENABLED=true
 INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE=1g
+INFLUXDB_DATA_CACHE_SNAPSHOT_MEMORY_SIZE=25m
+INFLUXDB_DATA_CACHE_SNAPSHOT_WRITE_COLD_DURATION=10m
+INFLUXDB_DATA_COMPACT_FULL_WRITE_COLD_DURATION=24h
+INFLUXDB_DATA_COMPACT_THROUGHPUT=48m
+INFLUXDB_DATA_COMPACT_THROUGHPUT_BURST=48m
+INFLUXDB_DATA_MAX_CONCURRENT_COMPACTIONS=0
+INFLUXDB_DATA_MAX_INDEX_LOG_FILE_SIZE=1m
+INFLUXDB_DATA_SERIES_ID_SET_CACHE_SIZE=100
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
-INFLUXDB_HTTP_BIND_ADDRESS=:8086
-INFLUXDB_HTTP_AUTH_ENABLED=false
-INFLUXDB_HTTP_LOG_ENABLED=true
-INFLUXDB_LOGGING_LEVEL=info
+INFLUXDB_MONITOR_STORE_ENABLED=true
+INFLUXDB_MONITOR_STORE_INTERVAL=10s
+```
+
+**内存释放**：
+
+- 当 Linux 内核版本 >= 4.5 时，Go 1.12-1.15 版本的 Runtime 在 Linux 上默认使用了性能更为高效的 `MADV_FREE` 策略，而不是之前的 `MADV_DONTNEED`，导致进程 RSS (物理内存) 不会立刻下降，直到系统有内存压力了才会释放占用
+- Go 版本 <= 1.11 或 >= 1.16，Go Runtime 在 Linux 上默认使用的是 `MADV_DONTNEED` 策略，进程 RSS (物理内存) 下降得比较快，但性能效率上可能差些
+
+influxdb 受到 `MADV_FREE` 影响的版本：
+
+- 1.7.9-1.7.10: go1.12.6
+- 1.7.11-1.8.10: go1.13.8
+- 2.0.0-2.0.7: go1.15.2
+
+上述 influxdb 版本若需要使用强制 `MADV_DONTNEED` 策略，需要添加环境变量 `GODEBUG=madvdontneed=1`，例如
+
+```sh
+# 二进制
+GODEBUG=madvdontneed=1 /usr/bin/influxd -config /etc/influxdb/influxdb.conf
+# docker
+docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 ```
 
 ## 监控
