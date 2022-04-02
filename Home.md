@@ -538,7 +538,7 @@ bind-address = "127.0.0.1:8088"
   level = "info"
 ```
 
-**重点配置 (influxdb.conf)**：
+**重点配置 (cpu/内存/磁盘io/超时/日志)**：
 
 ```toml
 # 禁用报告，默认为 false
@@ -558,6 +558,8 @@ reporting-disabled = true
   wal-fsync-delay = "20ms"
   # inmem 内存索引（需要大量内存），tsi1 基于磁盘的时序索引，默认为 inmem
   index-version = "tsi1"
+  # 查询日志开关，可视情况关闭
+  query-log-enabled = true
   # 分片缓存在拒绝 /write 请求前能写入的最大内存大小，默认为 1g
   # 若服务器内存较小，则适当调小；若要降低磁盘 io，则适当调大
   cache-max-memory-size = "1g"
@@ -596,10 +598,18 @@ reporting-disabled = true
   write-timeout = "20s"
 
 [monitor]
-  # 内部记录统计信息开关，生产环境中若数据量较大，建议关闭
+  # 内部记录统计信息开关，生产环境中若数据量较大，会影响内存及cpu，建议关闭
   store-enabled = true
   # 记录统计信息的时间间隔，生产环境中若数据量较大，但需要开启监控，则调大间隔
   store-interval = "10s"
+
+[http]
+  # http 请求日志，可视情况关闭
+  log-enabled = true
+
+[logging]
+  # 日志等级，error、warn、info(默认)、debug，可视情况调整等级
+  level = "info"
 ```
 
 **环境变量 (supervisor/docker/k8s)**：
@@ -611,6 +621,7 @@ INFLUXDB_DATA_DIR=/var/lib/influxdb/data
 INFLUXDB_DATA_WAL_DIR=/var/lib/influxdb/wal
 INFLUXDB_DATA_WAL_FSYNC_DELAY=20ms
 INFLUXDB_DATA_INDEX_VERSION=tsi1
+INFLUXDB_DATA_QUERY_LOG_ENABLED=true
 INFLUXDB_DATA_CACHE_MAX_MEMORY_SIZE=1g
 INFLUXDB_DATA_CACHE_SNAPSHOT_MEMORY_SIZE=25m
 INFLUXDB_DATA_CACHE_SNAPSHOT_WRITE_COLD_DURATION=10m
@@ -623,6 +634,8 @@ INFLUXDB_DATA_SERIES_ID_SET_CACHE_SIZE=100
 INFLUXDB_COORDINATOR_WRITE_TIMEOUT=20s
 INFLUXDB_MONITOR_STORE_ENABLED=true
 INFLUXDB_MONITOR_STORE_INTERVAL=10s
+INFLUXDB_HTTP_LOG_ENABLED=true
+INFLUXDB_LOGGING_LEVEL=info
 ```
 
 **内存释放**：
