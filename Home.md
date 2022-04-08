@@ -809,7 +809,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 修复迁移操作中获取 databases 不准确的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - 支持 prometheus remote 接口 /api/v1/prom/read 和 /api/v1/prom/write [#16](https://github.com/chengshiwen/influx-proxy/issues/16)
-> - 修复并行查询和 gzip 压缩在少数情形下可能存在的内存泄露
+> - 修复 gzip 压缩在少数情形下可能存在的内存泄露
 > - 修复 show retention policies 在少数情形下可能出现数组越界的问题
 > - 优化查询时 invalid format 日志的输出
 > - 配置文件 proxy.json：`backends` 配置增加字段 `write_only`，支持配置实例为 只写 状态
