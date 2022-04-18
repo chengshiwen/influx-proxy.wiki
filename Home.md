@@ -820,7 +820,6 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 支持热加载配置
 > - 增加 prometheus 监控，支持 /metrics 接口
-> - 基于 influxdb rpc 服务（端口默认为 8088），重构 transfer 迁移操作（动态扩/缩容、故障恢复、数据同步、数据清理）
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持分号分隔的多语句查询
 > - 支持 udp 协议
