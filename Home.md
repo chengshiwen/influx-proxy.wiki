@@ -822,6 +822,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持分号分隔的多语句查询
+> - 支持 _internal 查询
 > - 支持 udp 协议
 > - 支持 socket 协议
 > - 兼容 telegraf 和 chronograf
