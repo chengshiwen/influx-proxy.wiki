@@ -818,7 +818,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.9
 > - 优先从 influxql 解析 db
-> - 复杂 `<db>.<rp>.<measurement>` 解析增强
+> - 增强复杂 `<db>.<rp>.<measurement>` 解析
 > - json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - EscapeTag 转义问题 [#36](https://github.com/chengshiwen/influx-proxy/issues/36)
 > - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
@@ -826,7 +826,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.6
 
-> - 支持热加载配置
+> - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持分号分隔的多语句查询
@@ -839,7 +839,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 将 influx-proxy 分离为两部分：
 >   - 核心程序：[influx-proxy](https://github.com/chengshiwen/influx-proxy)，基于一致性哈希的高可用集群代理程序，提升一致性哈希的均匀性，达到分库分表，无明显 Bug 且易于维护
 >   - 配套工具：[influx-tool](https://github.com/chengshiwen/influx-tool)，配套工具，支持高性能的迁移 (transfer)、压缩 (compact)、导出 (export)、导入 (import)、清理 (cleanup) 操作，与 influx-proxy 解耦
-> - 适配 influxdb v2
+> - 适配 influxdb v2，详见 [influxdb-v2](https://github.com/chengshiwen/influx-proxy/tree/influxdb-v2)
 
 ## 版本升级
 
