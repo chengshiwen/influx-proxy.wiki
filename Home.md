@@ -817,7 +817,8 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 ### 演进路线
 
 #### v2.5.9
-> - 优先从 influxql 中解析 db
+> - 优先从 influxql 解析 db
+> - 复杂 `<db>.<rp>.<measurement>` 解析增强
 > - json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - EscapeTag 转义问题 [#36](https://github.com/chengshiwen/influx-proxy/issues/36)
 > - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
