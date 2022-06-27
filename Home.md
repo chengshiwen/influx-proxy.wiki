@@ -2,7 +2,7 @@
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
-**注意**：[InfluxDB Cluster](https://github.com/chengshiwen/influxdb-cluster)（[InfluxDB Enterprise](https://docs.influxdata.com/enterprise_influxdb/v1.8/) 的开源替代方案）已经发布，比 Influx Proxy 更好。
+**注意**：[InfluxDB Cluster](https://github.com/chengshiwen/influxdb-cluster)（[InfluxDB Enterprise](https://docs.influxdata.com/enterprise_influxdb/v1.8/) 的开源替代方案）已经发布，具有比 Influx Proxy 更好的特性，文档详见 [InfluxDB Cluster Wiki 文档](https://github.com/chengshiwen/influxdb-cluster/wiki)。
 
 ## 目录
 
