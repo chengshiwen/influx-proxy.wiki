@@ -827,6 +827,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
 > - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 兼容 telegraf [#33](https://github.com/chengshiwen/influx-proxy/issues/33)
+> - 支持 pprof 开关
 
 #### v2.6
 
