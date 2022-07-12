@@ -22,6 +22,8 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
   - [版本升级](#版本升级)
   - [常见问题](#常见问题)
   - [HTTP 接口](#http-接口)
+  - [相关项目](#相关项目)
+  - [社区 & 交流](#社区--交流)
 
 ## 架构
 
@@ -1675,3 +1677,27 @@ curl -o <path/to/pprof-cpu>  http://127.0.0.1:7076/debug/pprof/profile
 ```bash
 curl -o <path/to/pprof-heap> http://127.0.0.1:7076/debug/pprof/heap
 ```
+
+## 相关项目
+
+| 项目                                                                             | Stars                                                                                        | 描述                                                      | 评价                                                                                                                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [chengshiwen/influxdb-cluster](https://github.com/chengshiwen/influxdb-cluster) | ![GitHub stars](https://img.shields.io/github/stars/chengshiwen/influxdb-cluster.svg?label=) | InfluxDB Cluster for replacing InfluxDB Enterprise        | 几乎与 InfluxDB Enterprise 一模一样，高质量且精简的代码、没有 bugs，易于维护并保持与 InfluxDB 上游代码同步升级，**生产环境已就绪**                                  |
+| [freetsdb/freetsdb](https://github.com/freetsdb/freetsdb)                       | ![GitHub stars](https://img.shields.io/github/stars/freetsdb/freetsdb.svg?label=)            | Open-Source replacement for InfluxDB Enterprise           | 低质量且复杂的代码（见**注 1**），基于 Influxdb 1.7.4，只实现了 InfluxDB Cluster 特性的 **30%**，难以维护，无法保持与 InfluxDB 上游代码同步升级，**生产环境尚未就绪** |
+| [influxdata/influxdb-relay](https://github.com/influxdata/influxdb-relay)       | ![GitHub stars](https://img.shields.io/github/stars/influxdata/influxdb-relay.svg?label=)    | Service to replicate InfluxDB data for high availability  | 官方出品，已长期不维护，缺少很多功能，例如不支持数据分片（见**注 2**）                                                                                          |
+| [shell909090/influx-proxy](https://github.com/shell909090/influx-proxy)         | ![GitHub stars](https://img.shields.io/github/stars/shell909090/influx-proxy.svg?label=)     | High availability proxy layer to InfluxDB by InfluxData   | 饿了么出品，受 influxdb-relay 启发，已长期不维护，缺少一些功能（见**注 2**）                                                                                   |
+| [chengshiwen/influx-proxy](https://github.com/chengshiwen/influx-proxy)         | ![GitHub stars](https://img.shields.io/github/stars/chengshiwen/influx-proxy.svg?label=)     | InfluxDB Proxy with High Availability and Consistent Hash | Forked 于 shell909090/influx-proxy，支持更多功能，具有高可用性、一致性哈希（参见**注 2**），**生产环境已就绪**                                                   |
+| [spring-avengers/influx-proxy](https://github.com/spring-avengers/influx-proxy) | ![GitHub stars](https://img.shields.io/github/stars/spring-avengers/influx-proxy.svg?label=) | A proxy for InfluxDB like codis                           | 已长期不维护，很多功能缺失，**生产环境尚未就绪**                                                                                                              |
+| [derek0377/influxdb-cluster](https://github.com/derek0377/influxdb-cluster)     | ![GitHub stars](https://img.shields.io/github/stars/derek0377/influxdb-cluster.svg?label=)   | InfluxDB cluster proxy like codis                         | 已长期不维护，很多功能缺失，**生产环境尚未就绪**                                                                                                              |
+| [jasonjoo2010/chronus](https://github.com/jasonjoo2010/chronus)                 | ![GitHub stars](https://img.shields.io/github/stars/jasonjoo2010/chronus.svg?label=)         | InfluxDB cluster based on version 1.8.3                   | 程序设计和行为不同于 InfluxDB Enterprise，很多功能缺失，**生产环境尚未就绪**                                                                                   |
+
+> **注 1**: [freetsdb/freetsdb/issues/7](https://github.com/freetsdb/freetsdb/issues/7), [freetsdb/freetsdb/issues/8](https://github.com/freetsdb/freetsdb/issues/8), [freetsdb/freetsdb/issues/9](https://github.com/freetsdb/freetsdb/issues/9)
+>
+> **注 2**: [shell909090/influx-proxy/issues/111](https://github.com/shell909090/influx-proxy/issues/111)
+
+## 社区 & 交流
+
+- Email: chengshiwen@apache.org
+- [GitHub Issues](https://github.com/chengshiwen/influx-proxy/issues)
+- [钉钉群](https://www.dingtalk.com): `41579095`
+- [微信群](https://weixin.qq.com): 助手（微信号 `shiwen-asst`）将添加您到微信群
