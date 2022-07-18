@@ -824,8 +824,9 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 优先从 influxql 解析 db
 > - 增强复杂 `<db>.<rp>.<measurement>` 解析
-> - json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
-> - EscapeTag 转义问题 [#36](https://github.com/chengshiwen/influx-proxy/issues/36)
+> - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
+> - 优化 json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
+> - 优化 EscapeTag 转义问题 [#36](https://github.com/chengshiwen/influx-proxy/issues/36)
 > - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
 > - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 兼容 telegraf [#33](https://github.com/chengshiwen/influx-proxy/issues/33)
