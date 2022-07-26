@@ -824,22 +824,21 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.9
 
-> - 优先从 influxql 解析 db
-> - 增强复杂 `<db>.<rp>.<measurement>` 解析
+> - 优先从 influxql 解析 db，保持和 influxdb 相同的解析行为
+> - 优化复杂 `<db>.<rp>.<measurement>` 解析
 > - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
 > - 优化 json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - 优化 EscapeTag 转义问题 [#36](https://github.com/chengshiwen/influx-proxy/issues/36)
-> - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
-> - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
-> - 兼容 telegraf [#33](https://github.com/chengshiwen/influx-proxy/issues/33)
 > - 支持 pprof 开关
 
 #### v2.6
 
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
+> - 支持分号分隔的多语句查询
+> - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
+> - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
-> - 支持分号分隔的多语句查询
 > - 支持 udp 协议
 > - 支持 socket 协议
 > - 支持 clickhouse 输出 [#35](https://github.com/chengshiwen/influx-proxy/issues/35)
