@@ -656,7 +656,7 @@ influxdb 受到 `MADV_FREE` 影响的版本：
 - 1.7.11-1.8.10: go1.13.8
 - 2.0.0-2.0.7: go1.15.2
 
-上述 influxdb 版本若需要使用强制 `MADV_DONTNEED` 策略，需要添加环境变量 `GODEBUG=madvdontneed=1`，例如
+上述 influxdb 版本若要强制使用 `MADV_DONTNEED` 策略，需添加环境变量 `GODEBUG=madvdontneed=1`，例如
 
 ```sh
 # 二进制
