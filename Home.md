@@ -827,8 +827,8 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 优先从 influxql 解析 db，保持和 influxdb 相同的解析行为
 > - 优化复杂 `<db>.<rp>.<measurement>` 解析
 > - 支持迁移操作中迁移所有 retention policy 的数据（以前只会迁移默认 retention policy 的数据）
+> - 优化迁移操作中 json.Number 转换为字符串的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
-> - 优化 json.Number 转换问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - 支持 pprof 开关
 
 #### v2.6
