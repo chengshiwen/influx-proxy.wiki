@@ -219,6 +219,7 @@ $ ./influx-proxy -config proxy.json
     "auth_encrypt": false,
     "write_tracing": false,
     "query_tracing": false,
+    "pprof_enabled": false,
     "https_enabled": false,
     "https_cert": "",
     "https_key": ""
@@ -264,6 +265,7 @@ $ ./influx-proxy -config proxy.json
 - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
 - `write_tracing`: 写入请求的日志开关，默认为 `false`
 - `query_tracing`: 查询请求的日志开关，默认为 `false`
+- `pprof_enabled`: 是否启用 `/debug/pprof` http 端点，默认为 `false`
 - `https_enabled`: 是否启用 https，默认为 `false`
 - `https_cert`: ssl 证书路径，`https_enabled` 开启后有效
 - `https_key`: ssl 私钥路径，`https_enabled` 开启后有效
