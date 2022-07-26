@@ -829,7 +829,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持迁移操作中迁移所有 retention policy 的数据（以前只会迁移默认 retention policy 的数据）
 > - 优化迁移操作中 json.Number 转换为字符串的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
 > - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
-> - 支持 pprof 开关
+> - 配置文件 proxy.json：新增 `pprof_enabled`，支持配置启用 `/debug/pprof`
 
 #### v2.6
 
