@@ -573,7 +573,7 @@ reporting-disabled = true
   # tsm 引擎将快照缓存并将其写入 tsm 文件的缓存大小，完成后释放内存，默认为 25m
   # 若服务器内存较小，则适当调小；若要降低磁盘 io，则适当调大
   cache-snapshot-memory-size = "25m"
-  # 持续一段时间后，如果分片没有收到写入或删除，tsm 引擎将对缓存进行快照并将其写入新的 TSM 文件，默认为 10m
+  # 持续一段时间后，如果分片没有收到写入或删除，tsm 引擎将对缓存快照并写入新的 TSM 文件，默认为 10m
   # 若要降低 cpu 压缩计算和磁盘 io，则适当调大，但避免时间过长一直占用内存
   cache-snapshot-write-cold-duration = "10m"
   # 持续一段时间后，如果 tsm 引擎未收到写入或删除，tsm 引擎将压缩分片中的所有 TSM 文件，默认为 4h
