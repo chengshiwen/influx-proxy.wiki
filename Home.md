@@ -294,6 +294,18 @@ docker run -d --name influx-proxy -e TZ=Asia/Shanghai -v /path/to/custom/proxy.j
 
 将会启动 1 个 influx-proxy 容器（端口为 7076）
 
+### Kubernetes & Helm Chart
+
+访问：https://github.com/influxtsdb/helm-charts/tree/master/charts/influx-proxy
+
+下载 InfluxDB Proxy Helm chart，执行：
+
+```
+helm install influx-proxy ./influx-proxy
+```
+
+将会启动 1 个名为 influx-proxy 的 release
+
 ## 查询语句
 
 ### 不支持语句
