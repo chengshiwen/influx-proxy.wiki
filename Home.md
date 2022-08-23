@@ -934,7 +934,6 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 - 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询重新平衡进度统计信息
 - 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
-- **备注**：若扩容，请先对待扩容 influxdb 创建 database，否则直接重启 influx-proxy 会导致数据因 database 不存在而写入失败
 - **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
 - **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
   - **方案一**：使用 `influx-tool transfer` 命令进行迁移，无须 influxdb 运行，具有很高的性能：2-4 GB/min（以实际环境为准）
