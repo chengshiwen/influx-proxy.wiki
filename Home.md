@@ -844,12 +844,18 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ### 演进路线
 
+#### v2.5.10
+
+> - 修复 field value 包含换行符 \n 导致 line protocol 写入错误的问题
+> - 修复 select 作为前缀的 measurement 无法查询的问题（v2.5.6 支持 subquery 语句后引入该问题）
+> - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
+> - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
+> - 支持 /api/v2 接口 [#54](https://github.com/chengshiwen/influx-proxy/issues/54)
+
 #### v2.6
 
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
 > - 支持分号分隔的多语句查询
-> - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
-> - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持 udp 协议
