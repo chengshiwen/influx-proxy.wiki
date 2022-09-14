@@ -847,7 +847,8 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 #### v2.5.10
 
 > - 修复 field value 包含换行符 \n 导致 line protocol 写入错误的问题
-> - 修复 select 作为前缀的 measurement 无法查询的问题（v2.5.6 支持 subquery 语句后引入该问题）
+> - 修复 select 字符串作为前缀的 measurement 无法查询的问题（v2.5.6 支持 subquery 语句后引入该问题）
+> - 修复 select 语句中 field keys 以无空格的逗号拼接时，查询返回 illegal influxql 的问题
 > - 支持 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
 > - 支持 /api/v2 接口 [#54](https://github.com/chengshiwen/influx-proxy/issues/54)
