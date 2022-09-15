@@ -797,8 +797,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 修复迁移操作中 int64 转换为 float64 导致精度丢失的问题
 > - 优化迁移操作中时间解析的性能
-> - 修复并发情况下认证读写竞争的问题
-> - 修复一些情况下存在数据竞争的问题
+> - 修复并发情况下存在数据竞争的问题
 > - 修复少数情况下从查询语句中获取 measurement 错误的问题
 > - 重构查询器的代码，对集群语句改为查询并集的策略
 > - 配置文件 proxy.json：所有 `auth_secure` 变更为 `auth_encrypt`（包括`backends`），语义更清晰
@@ -849,7 +848,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 修复 field value 包含换行符 \n 导致 line protocol 写入错误的问题
 > - 修复 select 字符串作为前缀的 measurement 无法查询的问题（v2.5.6 支持 subquery 语句后引入该问题）
 > - 修复 select 语句中 field keys 以无空格的逗号拼接且包含空格或点号时，查询返回 illegal influxql 的问题
-> - 开放 \_internal 查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
+> - 开放 \_internal 数据库查询 [#32](https://github.com/chengshiwen/influx-proxy/issues/32)
 > - 支持 flux-dsl [#46](https://github.com/chengshiwen/influx-proxy/issues/46)
 > - 支持 /api/v2/query 和 /api/v2/write 接口 [#54](https://github.com/chengshiwen/influx-proxy/issues/54)
 > - 支持 influx -type=flux -path-prefix=/api/v2/query 命令行
