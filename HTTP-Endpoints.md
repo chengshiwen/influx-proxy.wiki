@@ -120,7 +120,7 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
     "message": "ready for queries and writes",
     "name": "influx-proxy",
     "status": "pass",
-    "version": "not build"
+    "version": "2.5.10"
 }
 ```
 

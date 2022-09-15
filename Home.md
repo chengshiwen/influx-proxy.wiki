@@ -998,6 +998,8 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 | [/ping](#接口-ping) | 检查 influx proxy 实例的运行状态及版本信息 |
 | [/query](#接口-query) | 查询数据并管理 measurement 数据 |
 | [/write](#接口-write) | 写入数据到已存在的数据库中 |
+| [/api/v2/query](#接口-apiv2query) | 使用 InfluxDB 2.0 API 和 Flux 在 InfluxDB 1.8.0+ 中查询数据 |
+| [/api/v2/write](#接口-apiv2write) | 使用 InfluxDB 2.0 API 将数据写入 InfluxDB 1.8.0+ |
 | [/health](#接口-health) | 查询所有 influxdb 实例的健康状态 |
 | [/replica](#接口-replica) | 查询 db,measurement 对应数据存储的所有 influxdb 实例副本 |
 | [/encrypt](#接口-encrypt) | 加密明文的用户和密码 |
@@ -1274,7 +1276,7 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
     "message": "ready for queries and writes",
     "name": "influx-proxy",
     "status": "pass",
-    "version": "not build"
+    "version": "2.5.10"
 }
 ```
 
