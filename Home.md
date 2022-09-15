@@ -879,18 +879,15 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ## 版本升级
 
-### v2.4 升级到 v2.5
+### v2.4 升级到 v2.5.5+
 
 - `proxy.json`：对应字段修改适配到最新版本
-  - v2.5.3 开始，`backends` 配置增加字段 `auth_secure`，支持独立配置是否启用认证加密
-  - v2.5.5 开始，所有 `auth_secure` 变更为 `auth_encrypt`（包括`backends`），语义更清晰
+  - v2.5.5 开始，`backends` 配置增加字段 `auth_encrypt`，支持独立配置是否启用认证加密
+  - v2.5.8 开始，`backends` 配置增加字段 `write_only`，支持独立配置是否启用只写
   - 保持：`hash_key` 保持 `idx` 不变即可
-  - 移除 `vnode_size`
   - 移除 `log_enabled`，拆分为 `write_tracing` 和 `query_tracing`
   - 变更 `mlog_dir` 为 `tlog_dir`
-  - 新增 `conn_pool_size`，创建 influxdb 后端实例写入的连接池大小，默认为 `20`
-  - 新增 `write_tracing`，写入请求的日志开关，默认为 `false`
-  - 新增 `query_tracing`，查询请求的日志开关，默认为 `false`
+  - 移除 `vnode_size`
 
 ## 常见问题
 
@@ -929,11 +926,11 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
   - 同时写入多个 circle，查询一个健康可用的 circle
 - influx proxy 故障：
   - 部署两个 proxy，由于无状态，一个 proxy 死掉不会影响另一个 proxy，具备高可用性
-  - 若 proxy 在缓存失败数据时死掉，则 proxy 启动时可以重新读取缓存文件数据，恢复重写，写入数据不会丢失
+  - 若 proxy 在缓存失败数据时死掉，则 proxy 启动时会读取缓存文件并恢复重写，写入数据不会丢失
   - **建议使用网络共享存储**，避免机器故障完全坏掉导致缓存失败数据丢失
 - influxdb 故障：
   - 若 influxdb 服务死掉或 influxdb 机器坏掉，则其它 circle 仍然能提供写入和查询服务，具备可用性；本 circle 将可以继续写入数据、提供部分查询能力，具备写可用性、部分读可用性（下简称 “**全写少读**” 状态，标记为 **not active**），直到重新运行后，全写少读状态解除变成读写完全可用状态
-  - 若 influxdb 服务死掉，则 influx proxy 会缓存失败数据，直到 influxdb 重新运行后进行重写，故写入数据不会丢失
+  - 若 influxdb 服务死掉，则 proxy 会缓存失败数据，当 influxdb 恢复后进行重写，故写入数据不会丢失
   - 若 influxdb 机器完全坏掉，数据不可恢复，则快速补充新机器，所属 circle 将变成 **全写少读 (not active)** 状态，直到 influxdb 重新运行后进行重写；同时后台里从其它健康的 circle 进行数据恢复，直到数据恢复完成后，全写少读解状态除变成读写可用状态
   - **建议使用网络共享存储**，避免机器故障、甚至完全坏掉导致数据丢失，进而需要大量时间恢复丢失数据
 
@@ -948,7 +945,6 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 - 可以通过 [接口 /transfer/stats](#接口-transferstats) 查询重新平衡进度统计信息
 - 扩容完成后，建议清理迁移之前的旧数据，参考[数据清理](#数据清理)
 - **备注**：rebalance 操作是在一个 circle 内进行数据重新平衡，跟其它 circle 没有关系
-- **备注**：如果客户生产环境允许停机，则所有 circle 都可以同时进行扩缩容及 rebalance 操作
 - **备注**：目前 rebalance 操作在面对海量量数据时，迁移性能较低，花费时间较长，建议以下方案：
   - **方案一**：使用 `influx-tool transfer` 命令进行迁移，无须 influxdb 运行，具有很高的性能：2-4 GB/min（以实际环境为准）
     - **特性**：[influx-tool](https://github.com/chengshiwen/influx-tool) transfer 将直接读取 influxdb 实例的持久化文件进行迁移，并非基于 http 接口进行数据并行查询和写入，因此具有很高的性能
