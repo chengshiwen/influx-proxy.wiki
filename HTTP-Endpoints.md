@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.9
+# HTTP Endpoints v2.5.10
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -9,6 +9,8 @@ The Influx Proxy API provides a simple way to interact with the influx proxy ser
 | [/ping](#ping-http-endpoint) | Use `/ping` to check the status of your InfluxDB Proxy instance and your version of InfluxDB Proxy. |
 | [/query](#query-http-endpoint) | Use `/query` to query data and manage databases and measurements. |
 | [/write](#write-http-endpoint) | Use `/write` to write data to a pre-existing database. |
+| [/api/v2/query](#apiv2query-http-endpoint) | Use `/api/v2/query` to query data in InfluxDB 1.8.0+ using the InfluxDB 2.0 API and Flux. |
+| [/api/v2/write](#apiv2write-http-endpoint) | Use `/api/v2/write` to write data to InfluxDB 1.8.0+ using the InfluxDB 2.0 API. |
 | [/health](#health-http-endpoint) | Use `/health` to view health status of all influxdb backends. |
 | [/replica](#replica-http-endpoint) | Use `/replica` to query replica backends with database and measurement. |
 | [/encrypt](#encrypt-http-endpoint) | Use `/encrypt` to encrypt plain username and password. |
@@ -45,6 +47,18 @@ official reference:
 * [/write HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#write-http-endpoint)
 * [Writing data with the InfluxDB API](https://docs.influxdata.com/influxdb/v1.8/guides/writing_data/)
 
+### `/api/v2/query` HTTP endpoint
+
+official reference:
+
+* [/api/v2/query/ HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#apiv2query-http-endpoint)
+
+### `/api/v2/write` HTTP endpoint
+
+official reference:
+
+* [/api/v2/write/ HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#apiv2write-http-endpoint)
+
 ### `/health` HTTP endpoint
 
 #### Definition
@@ -67,40 +81,47 @@ GET http://127.0.0.1:7076/health
 ```bash
 $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
 
-[
-    {
-        "circle": {
-            "id": 0,
-            "name": "circle-1",
-            "active": true,
-            "write_only": false
-        },
-        "backends": [
-            {
-                "name": "influxdb-1-1",
-                "url": "http://127.0.0.1:8086",
+{
+    "checks": [],
+    "circles": [
+        {
+            "circle": {
+                "id": 0,
+                "name": "circle-1",
                 "active": true,
-                "backlog": false,
-                "rewriting": false,
-                "write_only": false,
-                "healthy": true,
-                "stats": {
-                    "db1": {
-                        "incorrect": 0,
-                        "inplace": 2,
-                        "measurements": 2
-                    },
-                    "db2": {
-                        "incorrect": 0,
-                        "inplace": 4,
-                        "measurements": 4
+                "write_only": false
+            },
+            "backends": [
+                {
+                    "name": "influxdb-1-1",
+                    "url": "http://127.0.0.1:8086",
+                    "active": true,
+                    "backlog": false,
+                    "rewriting": false,
+                    "write_only": false,
+                    "healthy": true,
+                    "stats": {
+                        "db1": {
+                            "incorrect": 0,
+                            "inplace": 2,
+                            "measurements": 2
+                        },
+                        "db2": {
+                            "incorrect": 0,
+                            "inplace": 2,
+                            "measurements": 2
+                        }
                     }
                 }
-            }
-        ]
-    },
-    ...
-]
+            ]
+        },
+        ...
+    ],
+    "message": "ready for queries and writes",
+    "name": "influx-proxy",
+    "status": "pass",
+    "version": "not build"
+}
 ```
 
 Field description:

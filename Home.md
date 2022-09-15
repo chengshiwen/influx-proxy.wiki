@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.9
+# Influx Proxy 说明文档 v2.5.10
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -86,6 +86,8 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 ## 特性
 
 - 支持 query 和 write
+- 支持 /api/v2 接口端点
+- 支持 flux 语言查询
 - 支持部分集群 influxql
 - 过滤了部分危险的 influxql
 - 集群对上层客户端透明，如同单机 InfluxDB 访问
@@ -99,25 +101,25 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持 prometheus remote read he write 接口
 - 支持认证和 https，支持 influxdb 的认证和 https
 - 支持认证信息加密
-- 支持 /health 健康状态查询
+- 支持 /health 健康状态检查
 - 支持数据库白名单限制
 - 支持版本信息显示
 - 支持 gzip
 
 ## 下载
 
-最新稳定版本为 v2.5.9，适用于生产环境，更新日志详见[更新日志 v2.5.9](#v259)，下载地址：
+最新稳定版本为 v2.5.10，适用于生产环境，更新日志详见[更新日志 v2.5.10](#v2510)，下载地址：
 
-- [influx-proxy-2.5.9-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.9-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-darwin-amd64.zip)
-- [influx-proxy-2.5.9-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.9-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-darwin-amd64.zip)
-- [influx-proxy-2.5.9-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-linux-amd64.tar.gz)
-- [influx-proxy-2.5.9-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-linux-amd64.zip)
-- [influx-proxy-2.5.9-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-linux-arm64.tar.gz)
-- [influx-proxy-2.5.9-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-linux-arm64.zip)
-- [influx-proxy-2.5.9-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-windows-amd64.tar.gz)
-- [influx-proxy-2.5.9-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.9/influx-proxy-2.5.9-windows-amd64.zip)
+- [influx-proxy-2.5.10-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.10-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
+- [influx-proxy-2.5.10-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.10-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
+- [influx-proxy-2.5.10-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.tar.gz)
+- [influx-proxy-2.5.10-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.zip)
+- [influx-proxy-2.5.10-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.tar.gz)
+- [influx-proxy-2.5.10-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.zip)
+- [influx-proxy-2.5.10-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.tar.gz)
+- [influx-proxy-2.5.10-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.zip)
 
 ## 用法
 
@@ -134,24 +136,24 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.9
-Git commit: 8488ad8
-Build time: 2022-07-26 22:23:02
+Version:    2.5.10
+Git commit: d066654
+Build time: 2022-09-15 20:34:17
 Go version: go1.16.15
-OS/Arch:    linux/amd64
+OS/Arch:    darwin/amd64
 ```
 
 程序启动命令：
 
 ```
 $ ./influx-proxy -config proxy.json
-2022/07/26 22:59:30.215177 main.go:52: version: 2.5.9, commit: 8488ad8, build: 2022-07-26 22:23:02
-2022/07/26 22:59:30.215214 config.go:146: 2 circles loaded from file
-2022/07/26 22:59:30.215225 config.go:148: circle 0: 2 backends loaded
-2022/07/26 22:59:30.215228 config.go:148: circle 1: 2 backends loaded
-2022/07/26 22:59:30.215230 config.go:150: hash key: idx
-2022/07/26 22:59:30.215233 config.go:154: auth: false, encrypt: false
-2022/07/26 22:59:30.217212 main.go:67: http service start, listen on :7076
+2022/09/15 20:46:37.527626 main.go:52: version: 2.5.10, commit: d066654, build: 2022-09-15 20:34:17
+2022/09/15 20:46:37.527660 config.go:147: 2 circles loaded from file
+2022/09/15 20:46:37.527673 config.go:149: circle 0: 2 backends loaded
+2022/09/15 20:46:37.527676 config.go:149: circle 1: 2 backends loaded
+2022/09/15 20:46:37.527679 config.go:151: hash key: idx
+2022/09/15 20:46:37.527683 config.go:155: auth: false, encrypt: false
+2022/09/15 20:46:37.529485 main.go:67: http service start, listen on :7076
 ```
 
 ## 配置
@@ -171,14 +173,16 @@ $ ./influx-proxy -config proxy.json
                     "url": "http://127.0.0.1:8086",
                     "username": "",
                     "password": "",
-                    "auth_encrypt": false
+                    "auth_encrypt": false,
+                    "write_only": false
                 },
                 {
                     "name": "influxdb-1-2",
                     "url": "http://127.0.0.1:8087",
                     "username": "",
                     "password": "",
-                    "auth_encrypt": false
+                    "auth_encrypt": false,
+                    "write_only": false
                 }
             ]
         },
@@ -190,20 +194,22 @@ $ ./influx-proxy -config proxy.json
                     "url": "http://127.0.0.1:8088",
                     "username": "",
                     "password": "",
-                    "auth_encrypt": false
+                    "auth_encrypt": false,
+                    "write_only": false
                 },
                 {
                     "name": "influxdb-2-2",
                     "url": "http://127.0.0.1:8089",
                     "username": "",
                     "password": "",
-                    "auth_encrypt": false
+                    "auth_encrypt": false,
+                    "write_only": false
                 }
             ]
         }
     ],
     "listen_addr": ":7076",
-    "db_list": ["db1", "db2"],
+    "db_list": [],
     "data_dir": "data",
     "tlog_dir": "log",
     "hash_key": "idx",
@@ -841,8 +847,6 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
 > - 配置文件 proxy.json：新增 `pprof_enabled`，支持配置是否启用 `/debug/pprof`
 
-### 演进路线
-
 #### v2.5.10
 
 > - 修复 field value 包含换行符 \n 导致 line protocol 写入错误的问题
@@ -853,6 +857,8 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持 /api/v2/query 和 /api/v2/write 接口 [#54](https://github.com/chengshiwen/influx-proxy/issues/54)
 > - 支持 influx -type=flux -path-prefix=/api/v2/query 命令行
 > - 兼容 influxdb /health 接口
+
+### 演进路线
 
 #### v2.6
 
@@ -1032,7 +1038,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.9
+X-Influxdb-Version: 2.5.10
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -1132,7 +1138,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.9
+X-Influxdb-Version: 2.5.10
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -1142,7 +1148,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.9
+X-Influxdb-Version: 2.5.10
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -1152,7 +1158,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.9
+X-Influxdb-Version: 2.5.10
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -1171,6 +1177,39 @@ mymeas,mytag3=9 value=89 1463689710000000000
 ```
 
 官方文档：[Line protocol syntax](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#line-protocol-syntax)
+
+### 接口 `/api/v2/query`
+
+使用 InfluxDB 2.0 API 和 [Flux](https://docs.influxdata.com/flux/latest/) 在 InfluxDB 1.8.0+ 中查询数据
+
+#### 官方文档
+
+- [/api/v2/query/ HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#apiv2query-http-endpoint)
+
+#### 示例
+
+```bash
+$ curl -XPOST 'http://127.0.0.1:7076/api/v2/query' \
+  -H 'Accept:application/csv' \
+  -H 'Content-type:application/vnd.flux' \
+  -d 'from(bucket:"telegraf")
+        |> range(start:-5m)
+        |> filter(fn:(r) => r._measurement == "cpu")'
+```
+
+### 接口 `/api/v2/write`
+
+使用 InfluxDB 2.0 API 将数据写入 InfluxDB 1.8.0+
+
+#### 官方文档
+
+- [/api/v2/write/ HTTP endpoint](https://docs.influxdata.com/influxdb/v1.8/tools/api/#apiv2write-http-endpoint)
+
+#### 示例
+
+```bash
+$ curl -XPOST 'http://127.0.0.1:7076/api/v2/write?bucket=db/rp&precision=s' --data-binary 'mem,host=host1 used_percent=23.43234543 1556896326'
+```
 
 ### 接口 `/health`
 
@@ -1196,40 +1235,47 @@ GET http://127.0.0.1:7076/health
 ```bash
 $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
 
-[
-    {
-        "circle": {
-            "id": 0,
-            "name": "circle-1",
-            "active": true,
-            "write_only": false
-        },
-        "backends": [
-            {
-                "name": "influxdb-1-1",
-                "url": "http://127.0.0.1:8086",
+{
+    "checks": [],
+    "circles": [
+        {
+            "circle": {
+                "id": 0,
+                "name": "circle-1",
                 "active": true,
-                "backlog": false,
-                "rewriting": false,
-                "write_only": false,
-                "healthy": true,
-                "stats": {
-                    "db1": {
-                        "incorrect": 0,
-                        "inplace": 2,
-                        "measurements": 2
-                    },
-                    "db2": {
-                        "incorrect": 0,
-                        "inplace": 4,
-                        "measurements": 4
+                "write_only": false
+            },
+            "backends": [
+                {
+                    "name": "influxdb-1-1",
+                    "url": "http://127.0.0.1:8086",
+                    "active": true,
+                    "backlog": false,
+                    "rewriting": false,
+                    "write_only": false,
+                    "healthy": true,
+                    "stats": {
+                        "db1": {
+                            "incorrect": 0,
+                            "inplace": 2,
+                            "measurements": 2
+                        },
+                        "db2": {
+                            "incorrect": 0,
+                            "inplace": 2,
+                            "measurements": 2
+                        }
                     }
                 }
-            }
-        ]
-    },
-    ...
-]
+            ]
+        },
+        ...
+    ],
+    "message": "ready for queries and writes",
+    "name": "influx-proxy",
+    "status": "pass",
+    "version": "not build"
+}
 ```
 
 #### 字段说明
