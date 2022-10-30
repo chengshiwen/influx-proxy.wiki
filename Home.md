@@ -860,6 +860,10 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ### 演进路线
 
+#### v2.5.11
+
+> - 支持 `show measurements limit_clause offset_clause`
+
 #### v2.6
 
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
@@ -1767,3 +1771,4 @@ curl -o <path/to/pprof-heap> http://127.0.0.1:7076/debug/pprof/heap
 - [GitHub Issues](https://github.com/chengshiwen/influx-proxy/issues)
 - [钉钉群](https://www.dingtalk.com): `41579095`
 - [微信群](https://weixin.qq.com): 助手（微信号 `shiwen-asst`）将添加您到微信群
+- [Slack](https://influxdbcluster.slack.com): 加入 [Slack](https://influxdbcluster.slack.com/archives/influx-proxy) 并在 `#influx-proxy` 频道中交流
