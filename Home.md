@@ -863,6 +863,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 #### v2.5.11
 
 > - 提升重写时消费 .dat 文件的速度
+> - 提升迁移时 `select limit` 全表扫描性能低的问题
 > - 支持 `limit_clause offset_clause`
 > - 修复迁移操作中含有 中文、emoji、unicode 导致迁移失败的问题
 
