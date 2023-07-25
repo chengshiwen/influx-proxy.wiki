@@ -1776,4 +1776,4 @@ curl -o <path/to/pprof-heap> http://127.0.0.1:7076/debug/pprof/heap
 - [钉钉群](https://www.dingtalk.com): `41579095`
 - [微信群](https://weixin.qq.com): 直接扫码进入微信群，或者添加助手（微信号 `shiwen-asst`）、助手将添加您到微信群
 
-<img src="https://github.com/chengshiwen/influxdb-cluster/wiki/image/wechat-group.jpeg" alt="wechat-group" width="350">
+<img src="https://github.com/chengshiwen/influxdb-cluster/wiki/image/wechat-group.jpg" alt="wechat-group" width="350">
