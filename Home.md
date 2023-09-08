@@ -864,6 +864,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 支持 influxdb 配置 `pprof-auth-enabled` 和 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/60)
 > - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
+> - 修复 sql 过长导致的 414 或 no data received 错误
 > - 支持 `limit_clause offset_clause`
 > - 修复迁移操作中含有 中文、emoji、unicode 导致迁移失败的问题
 
