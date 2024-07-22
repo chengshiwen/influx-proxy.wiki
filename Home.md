@@ -862,16 +862,19 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.11
 
-> - 支持 influxdb 配置 `pprof-auth-enabled` 和 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/60)
+> - 支持 influxdb 配置 `pprof-auth-enabled` 和 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
+> - 修复 read length error: EOF [#67](https://github.com/chengshiwen/influx-proxy/issues/67)
 > - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 > - 修复 sql 过长导致的 414 或 no data received 错误
 > - 支持 `limit_clause offset_clause`
+> - 修复 cve-2016-2183 漏洞
 > - 修复迁移操作中含有 中文、emoji、unicode 导致迁移失败的问题
 
 #### v2.6
 
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
-> - 支持分号分隔的多语句查询
+> - 支持分号分隔的多语句查询 [#61](https://github.com/chengshiwen/influx-proxy/issues/61)
+> - 支持自定义 hash 和路由规则 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
 > - 提升重写时消费 .dat 文件的速度
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
