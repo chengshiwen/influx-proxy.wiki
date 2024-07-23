@@ -246,8 +246,8 @@ $ ./influx-proxy -config proxy.json
   - `backends`: circle 包含的 influxdb 后端实例列表，必填
     - `name`: 实例名称，要求不同后端实例名称不同，必填
     - `url`: 实例 url，支持 https 协议，必填
-    - `username`: 实例认证用户，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
-    - `password`: 实例认证密码，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+    - `username`: 实例认证用户，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
+    - `password`: 实例认证密码，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
     - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
     - `write_only`: 是否只写，若启用则该只写不读 (v2.5.8 开始支持)，默认为 `false`
 - `listen_addr`: proxy 监听地址 `ip:port`，一般不绑定 `ip`，默认为 `:7076`
@@ -266,8 +266,8 @@ $ ./influx-proxy -config proxy.json
 - `conn_pool_size`: 创建 influxdb 后端实例写入的连接池大小，默认为 `20`
 - `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
 - `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
-- `username`: proxy 的认证用户，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
-- `password`: proxy 的认证密码，若 `auth_encrypt` 开启则启用认证加密，空则不启用认证
+- `username`: proxy 的认证用户，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
+- `password`: proxy 的认证密码，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
 - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
 - `write_tracing`: 写入请求的日志开关，默认为 `false`
 - `query_tracing`: 查询请求的日志开关，默认为 `false`
