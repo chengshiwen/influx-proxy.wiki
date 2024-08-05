@@ -862,7 +862,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.11
 
-> - 支持 influxdb 配置 `pprof-auth-enabled` 和 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
+> - 支持 influxdb 配置 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
 > - 修复 read length error: EOF [#67](https://github.com/chengshiwen/influx-proxy/issues/67)
 > - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 > - 修复 sql 过长导致的 414 或 no data received 错误
