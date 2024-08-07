@@ -867,6 +867,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 修复 cve-2016-2183 ssl/tls协议信息泄露漏洞
 > - 支持 `show limit_clause offset_clause`
 > - 修复迁移操作中含有 中文、emoji、unicode 导致迁移失败的问题
+> - 提升重写时消费 .dat 文件的速度
 > - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 
 #### v2.6
@@ -874,11 +875,9 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [dev](https://github.com/chengshiwen/influx-proxy/tree/dev)
 > - 支持分号分隔的多语句查询 [#61](https://github.com/chengshiwen/influx-proxy/issues/61)
 > - 支持自定义 hash 和路由规则 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
-> - 提升重写时消费 .dat 文件的速度
 > - 增加 prometheus 监控，支持 /metrics 接口
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持 udp 协议
-> - 支持 socket 协议
 > - 支持 clickhouse 输出 [#35](https://github.com/chengshiwen/influx-proxy/issues/35)
 
 #### v3.0
