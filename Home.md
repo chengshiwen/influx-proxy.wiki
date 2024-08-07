@@ -864,10 +864,10 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 > - 支持 influxdb 配置 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
 > - 修复 read length error: EOF [#67](https://github.com/chengshiwen/influx-proxy/issues/67)
-> - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
+> - 修复 cve-2016-2183 ssl/tls协议信息泄露漏洞
 > - 支持 `show limit_clause offset_clause`
-> - 修复 cve-2016-2183 漏洞
 > - 修复迁移操作中含有 中文、emoji、unicode 导致迁移失败的问题
+> - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 
 #### v2.6
 
