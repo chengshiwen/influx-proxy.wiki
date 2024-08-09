@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.10
+# Influx Proxy 说明文档 v2.5.11
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -99,6 +99,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持写数据时附加 rp 和 precision 参数
 - 支持 influxdb-java, influxdb shell 和 grafana 接入
 - 支持 prometheus remote read he write 接口
+- 支持 prometheus 监控及 /metrics 接口
 - 支持认证和 https，支持 influxdb 的认证和 https
 - 支持认证信息加密
 - 支持 /health 健康状态检查
@@ -108,18 +109,18 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 下载
 
-最新稳定版本为 v2.5.10，适用于生产环境，更新日志详见[更新日志 v2.5.10](#v2510)，下载地址：
+最新稳定版本为 v2.5.11，适用于生产环境，更新日志详见[更新日志 v2.5.11](#v2511)，下载地址：
 
-- [influx-proxy-2.5.10-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.10-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
-- [influx-proxy-2.5.10-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.10-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-darwin-amd64.zip)
-- [influx-proxy-2.5.10-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.tar.gz)
-- [influx-proxy-2.5.10-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-amd64.zip)
-- [influx-proxy-2.5.10-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.tar.gz)
-- [influx-proxy-2.5.10-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-linux-arm64.zip)
-- [influx-proxy-2.5.10-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.tar.gz)
-- [influx-proxy-2.5.10-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.10/influx-proxy-2.5.10-windows-amd64.zip)
+- [influx-proxy-2.5.11-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.11-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.zip)
+- [influx-proxy-2.5.11-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.11-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.zip)
+- [influx-proxy-2.5.11-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-amd64.tar.gz)
+- [influx-proxy-2.5.11-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-amd64.zip)
+- [influx-proxy-2.5.11-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-arm64.tar.gz)
+- [influx-proxy-2.5.11-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-arm64.zip)
+- [influx-proxy-2.5.11-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-windows-amd64.tar.gz)
+- [influx-proxy-2.5.11-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-windows-amd64.zip)
 
 ## 用法
 
@@ -136,24 +137,24 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.10
-Git commit: d066654
-Build time: 2022-09-15 20:34:17
-Go version: go1.16.15
-OS/Arch:    darwin/amd64
+Version:    2.5.11
+Git commit: c76883a
+Build time: 2024-08-09 21:25:01
+Go version: go1.21.13
+OS/Arch:    linux/amd64
 ```
 
 程序启动命令：
 
 ```
 $ ./influx-proxy -config proxy.json
-2022/09/15 20:46:37.527626 main.go:52: version: 2.5.10, commit: d066654, build: 2022-09-15 20:34:17
-2022/09/15 20:46:37.527660 config.go:147: 2 circles loaded from file
-2022/09/15 20:46:37.527673 config.go:149: circle 0: 2 backends loaded
-2022/09/15 20:46:37.527676 config.go:149: circle 1: 2 backends loaded
-2022/09/15 20:46:37.527679 config.go:151: hash key: idx
-2022/09/15 20:46:37.527683 config.go:155: auth: false, encrypt: false
-2022/09/15 20:46:37.529485 main.go:67: http service start, listen on :7076
+2024/08/09 20:46:37.527626 main.go:52: version: 2.5.11, commit: c76883a, build: 2024-08-09 21:25:01
+2024/08/09 20:46:37.527660 config.go:147: 2 circles loaded from file
+2024/08/09 20:46:37.527673 config.go:149: circle 0: 2 backends loaded
+2024/08/09 20:46:37.527676 config.go:149: circle 1: 2 backends loaded
+2024/08/09 20:46:37.527679 config.go:151: hash key: idx
+2024/08/09 20:46:37.527683 config.go:155: auth: false, encrypt: false
+2024/08/09 20:46:37.529485 main.go:67: http service start, listen on :7076
 ```
 
 ## 配置
@@ -217,18 +218,25 @@ $ ./influx-proxy -config proxy.json
     "flush_time": 1,
     "check_interval": 1,
     "rewrite_interval": 10,
+    "rewrite_threads": 5,
     "conn_pool_size": 20,
     "write_timeout": 10,
     "idle_timeout": 10,
     "username": "",
     "password": "",
     "auth_encrypt": false,
+    "ping_auth_enabled": false,
     "write_tracing": false,
     "query_tracing": false,
     "pprof_enabled": false,
     "https_enabled": false,
     "https_cert": "",
-    "https_key": ""
+    "https_key": "",
+    "tls": {
+        "ciphers": [],
+        "min_version": "",
+        "max_version": ""
+    }
 }
 ```
 
@@ -263,18 +271,24 @@ $ ./influx-proxy -config proxy.json
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
 - `rewrite_interval`: 向 influxdb 后端实例重写缓存失败数据的间隔时间，默认为 `10` 秒
+- `rewrite_threads`: 重写缓存的线程数量，默认为 `5`
 - `conn_pool_size`: 创建 influxdb 后端实例写入的连接池大小，默认为 `20`
 - `write_timeout`: 向 influxdb 后端实例写数据的超时时间，默认为 `10` 秒
 - `idle_timeout`: 服务器 keep-alives 的等待时间，默认为 `10` 秒
 - `username`: proxy 的认证用户，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
 - `password`: proxy 的认证密码，空则不启用认证，若 `auth_encrypt` 开启则启用认证加密
 - `auth_encrypt`: 是否启用认证加密，即用户和密码是否为加密文字，默认为 `false`
+- `ping_auth_enabled`: 在 `/ping` 和 `/metrics` 接口上启用认证，默认为 `false`
 - `write_tracing`: 写入请求的日志开关，默认为 `false`
 - `query_tracing`: 查询请求的日志开关，默认为 `false`
 - `pprof_enabled`: 是否启用 `/debug/pprof` http 端点，默认为 `false`
 - `https_enabled`: 是否启用 https，默认为 `false`
 - `https_cert`: ssl 证书路径，`https_enabled` 开启后有效
 - `https_key`: ssl 私钥路径，`https_enabled` 开启后有效
+- `tls`: tls 配置
+  - `ciphers`: 启用 https 时要协商的一组密码套件 id，参考 [ciphersMap](./backend/tls/tls_config.go#L67)，默认为 `[]`
+  - `min_version`: tls 协议最小版本，可选值为 `tls1.0`、`tls1.1`、`tls1.2` 和 `tls1.3`，`https_enabled` 开启后有效
+  - `max_version`: tls 协议最大版本，可选值为 `tls1.0`、`tls1.1`、`tls1.2` 和 `tls1.3`，`https_enabled` 开启后有效
 
 ## 快速开始
 
@@ -858,8 +872,6 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 支持 `influx -type=flux -path-prefix=/api/v2/query` 命令行
 > - 兼容 influxdb `/health` 接口
 
-### 演进路线
-
 #### v2.5.11
 
 > - 支持 influxdb 配置 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
@@ -867,8 +879,11 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 修复 cve-2016-2183 ssl/tls 协议信息泄露漏洞
 > - 支持 `show` 语句附带 `limit offset` 子句
 > - 增加 prometheus 监控，支持 /metrics 接口
+> - 提升重写时消费 .dat 文件的速度，速度提升到 ~3x
 > - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
-> - 提升重写时消费 .dat 文件的速度
+> - 移除所有迁移接口的 `limit` 参数
+
+### 演进路线
 
 #### v2.6
 
@@ -1017,6 +1032,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 | [/transfer/stats](#接口-transferstats) | 查询迁移进度状态统计 |
 | [/api/v1/prom/read](#接口-apiv1promread) | prometheus remote read 接口 |
 | [/api/v1/prom/write](#接口-apiv1promwrite) | prometheus remote write 接口 |
+| [/metrics](#接口-metrics) | 查询 prometheus 格式的指标信息 |
 | [/debug/pprof](#接口-debugpprof) | 生成用于性能瓶颈排障定位的采样文件 |
 
 > 以下各节假定 influx proxy 实例在 127.0.0.1:7076 上运行，并且未启用 https
@@ -1045,7 +1061,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.10
+X-Influxdb-Version: 2.5.11
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -1145,7 +1161,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.10
+X-Influxdb-Version: 2.5.11
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -1155,7 +1171,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.10
+X-Influxdb-Version: 2.5.11
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -1165,7 +1181,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.10
+X-Influxdb-Version: 2.5.11
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -1281,7 +1297,7 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
     "message": "ready for queries and writes",
     "name": "influx-proxy",
     "status": "pass",
-    "version": "2.5.10"
+    "version": "2.5.11"
 }
 ```
 
@@ -1427,9 +1443,8 @@ POST http://127.0.0.1:7076/rebalance
 | circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
 | operation=\<operation> | 必须 | 操作类型，可选值为 add 或 rm |
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
-| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
-| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
+| batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1473,7 +1488,7 @@ accepted
 在 circle 0 移除 url 为 http://127.0.0.1:8087 的 influxdb 实例后，进行重新平衡操作，设定使用 2 个 cpu 进行数据迁移，这里假定只有一个在运行的 influx proxy 实例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=2' -H 'Content-Type: application/json' -d \
+$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=10' -H 'Content-Type: application/json' -d \
 '{
     "backends": [
         {
@@ -1507,9 +1522,8 @@ POST http://127.0.0.1:7076/recovery
 | to_circle_id=1 | 必须 | 待恢复 circle 的 id，从索引 0 开始 |
 | backend_urls=\<backend_urls> | 可选 | 待恢复的 influxdb 实例 url 列表，以英文逗号 ',' 分隔，为空时将默认为待恢复 circle 的全部 influxdb 实例 url 列表 |
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
-| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
-| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
+| batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1548,9 +1562,8 @@ POST http://127.0.0.1:7076/resync
 | :--------------------- | :---------------- |:---------- |
 | tick=\<tick> | 可选 | 所有 circle 互相同步从 \<tick> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示同步所有历史数据 |
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
-| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
-| batch=25000 | 可选 | 迁移数据时一批的写入点数，默认为 25000 |
-| limit=1000000 | 可选 | 迁移数据时一次查询的限制行数，默认为 1000000 |
+| worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
+| batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1558,7 +1571,7 @@ POST http://127.0.0.1:7076/resync
 #### 示例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/resync?worker=2'
+$ curl -X POST 'http://127.0.0.1:7076/resync?worker=10'
 
 accepted
 ```
@@ -1578,7 +1591,7 @@ POST http://127.0.0.1:7076/cleanup
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | 必须 | circle 的 id，从索引 0 开始 |
-| worker=1 | 可选 | 迁移数据用到的最大线程数，默认为 1 |
+| worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1586,7 +1599,7 @@ POST http://127.0.0.1:7076/cleanup
 #### 示例
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=2'
+$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=10'
 
 accepted
 ```
@@ -1724,6 +1737,14 @@ prometheus remote write 接口
 #### 官方文档
 
 - [Prometheus endpoints support in InfluxDB](https://docs.influxdata.com/influxdb/v1.8/supported_protocols/prometheus/)
+
+### 接口 `/metrics`
+
+查询 prometheus 格式的指标信息
+
+#### 官方文档
+
+- [Prometheus-formatted metrics](https://prometheus.io/docs/concepts/data_model/)
 
 ### 接口 `/debug/pprof`
 

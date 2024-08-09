@@ -23,6 +23,7 @@ The Influx Proxy API provides a simple way to interact with the influx proxy ser
 | [/transfer/stats](#transferstats-http-endpoint) | Use `/transfer/stats` to query transfer stats when transferring. |
 | [/api/v1/prom/read](#apiv1promread-http-endpoint) | Use `/api/v1/prom/read` for prometheus remote read. |
 | [/api/v1/prom/write](#apiv1promwrite-http-endpoint) | Use `/api/v1/prom/write` for prometheus remote write. |
+| [/metrics](#metrics-http-endpoint) | Use `/metrics` for prometheus-formatted metrics. |
 | [/debug/pprof](#debugpprof-http-endpoint) | Use `/debug/pprof` to generate profiles for troubleshooting. |
 
 The following sections assume your InfluxDB Proxy instance is running on `127.0.0.1:7076` and HTTPS is not enabled.
@@ -257,9 +258,8 @@ POST http://127.0.0.1:7076/rebalance
 | circle_id=0 | Required | Circle index started from 0. |
 | operation=\<operation> | Required | Operation type, valid options are add or rm. |
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
-| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
-| batch=25000 | Optional | Write batch when transfer, default is 25000. |
-| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
+| batch=20000 | Optional | Query batch when transfer, default is 20000. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -303,7 +303,7 @@ accepted
 Rebalance measurements of circle specified by circle_id after removing backends, if there is only one running InfluxDB Proxy instances
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=2' -H 'Content-Type: application/json' -d \
+$ curl -X POST 'http://127.0.0.1:7076/rebalance?circle_id=0&operation=rm&worker=10' -H 'Content-Type: application/json' -d \
 '{
     "backends": [
         {
@@ -335,9 +335,8 @@ POST http://127.0.0.1:7076/recovery
 | to_circle_id=1 | Required | To circle index started from 0. |
 | backend_urls=\<backend_urls> | Optional | Comma-separated backend urls to recovery while using all backends of circle specified by to_circle_id if empty. |
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
-| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
-| batch=25000 | Optional | Write batch when transfer, default is 25000. |
-| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
+| batch=20000 | Optional | Query batch when transfer, default is 20000. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -374,9 +373,8 @@ POST http://127.0.0.1:7076/resync
 | :--------------------- | :---------------- |:---------- |
 | tick=\<tick> | Optional | Resync data from a 10-digital unix time, default is 0 for all data. |
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
-| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
-| batch=25000 | Optional | Write batch when transfer, default is 25000. |
-| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
+| batch=20000 | Optional | Query batch when transfer, default is 20000. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -384,7 +382,7 @@ POST http://127.0.0.1:7076/resync
 #### Example
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/resync?worker=2'
+$ curl -X POST 'http://127.0.0.1:7076/resync?worker=10'
 
 accepted
 ```
@@ -402,9 +400,7 @@ POST http://127.0.0.1:7076/cleanup
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
 | circle_id=0 | Required | Circle index started from 0. |
-| worker=1 | Optional | Concurrent worker's number when transfer, default is 1. |
-| batch=25000 | Optional | Write batch when transfer, default is 25000. |
-| limit=1000000 | Optional | Query limit when transfer, default is 1000000. |
+| worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -412,7 +408,7 @@ POST http://127.0.0.1:7076/cleanup
 #### Example
 
 ```bash
-$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=2'
+$ curl -X POST 'http://127.0.0.1:7076/cleanup?circle_id=0&worker=10'
 
 accepted
 ```
@@ -542,6 +538,12 @@ official reference:
 official reference:
 
 * [Prometheus endpoints support in InfluxDB](https://docs.influxdata.com/influxdb/v1.8/supported_protocols/prometheus/)
+
+### `/metrics` HTTP endpoint
+
+official reference:
+
+* [Prometheus-formatted metrics](https://prometheus.io/docs/concepts/data_model/)
 
 ### `/debug/pprof` HTTP endpoint
 
