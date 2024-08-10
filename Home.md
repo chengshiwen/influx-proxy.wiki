@@ -837,7 +837,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.7
 
-> - /write 接口支持 rp 参数 [#22](https://github.com/chengshiwen/influx-proxy/issues/22)
+> - `/write` 接口支持 rp 参数 [#22](https://github.com/chengshiwen/influx-proxy/issues/22)
 > - 修复 field 中字符串包含反斜杠 "\\\\" 导致无法写入的问题
 > - 优化 query 请求时的 is_writing 和 write_only 判断
 > - 优化 backends unavailable 时的 query 请求
@@ -846,7 +846,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 #### v2.5.8
 
 > - 修复迁移操作中获取 databases 不准确的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
-> - 支持 prometheus remote 接口 /api/v1/prom/read 和 /api/v1/prom/write [#16](https://github.com/chengshiwen/influx-proxy/issues/16)
+> - 支持 prometheus remote 接口 `/api/v1/prom/read` 和 `/api/v1/prom/write` [#16](https://github.com/chengshiwen/influx-proxy/issues/16)
 > - 修复 gzip 压缩在少数情形下可能存在的内存泄露
 > - 修复 show retention policies 在少数情形下可能出现数组越界的问题
 > - 优化查询时 invalid format 日志的输出
@@ -858,7 +858,7 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 优化复杂 `<db>.<rp>.<measurement>` 解析
 > - 支持迁移操作中迁移所有 retention policy 的数据（以前只会迁移默认 retention policy 的数据）
 > - 优化迁移操作中 json.Number 转换为字符串的问题 [#27](https://github.com/chengshiwen/influx-proxy/issues/27)
-> - 修复 /api/v1/prom/read 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
+> - 修复 `/api/v1/prom/read` 接口 measurement 识别错误的问题 [#47](https://github.com/chengshiwen/influx-proxy/pull/47)
 > - 配置文件 proxy.json：新增 `pprof_enabled`，支持配置是否启用 `/debug/pprof`
 
 #### v2.5.10
@@ -874,20 +874,20 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 #### v2.5.11
 
-> - 支持 influxdb 配置 `ping-auth-enabled` [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
+> - 支持 `ping_auth_enabled` 配置 [#65](https://github.com/chengshiwen/influx-proxy/issues/65)
 > - 修复 read length error: EOF [#67](https://github.com/chengshiwen/influx-proxy/issues/67)
-> - 修复 cve-2016-2183 ssl/tls 协议信息泄露漏洞
+> - 修复 cve-2016-2183 ssl/tls 协议信息泄露漏洞，详见 `tls` 配置 (`ciphers`、`min_version`、`max_version`)
 > - 支持 `show` 语句附带 `limit offset` 子句
-> - 增加 prometheus 监控，支持 /metrics 接口
-> - 提升重写时消费 .dat 文件的速度，速度提升到 ~3x
-> - 提升迁移时 `select limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
+> - 增加 prometheus 监控，支持 `/metrics` 接口
+> - 支持 `rewrite_threads` 配置，提升重写时消费 .dat 文件的速度，速度提升到 ~3x
+> - 优化迁移时 `select * from limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 > - 移除所有迁移接口的 `limit` 参数
 
 ### 演进路线
 
 #### v2.6
 
-> - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)
+> - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [hot-reload](https://github.com/chengshiwen/influx-proxy/tree/hot-reload)
 > - 支持分号分隔的多语句查询 [#61](https://github.com/chengshiwen/influx-proxy/issues/61)
 > - 支持自定义 hash 和路由规则 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
 > - 支持 clickhouse 输出 [#35](https://github.com/chengshiwen/influx-proxy/issues/35)
