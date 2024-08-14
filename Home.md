@@ -885,11 +885,18 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 
 ### 演进路线
 
+#### v2.5.12
+
+> - 支持自定义 `hash_key` 和 `shard_key` 模板 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
+>   - 支持 [`influx-tool hashdist`](https://github.com/chengshiwen/influx-tool/wiki#哈希分布命令) 命令模拟测试 hash 分布情况（[使用例子](https://github.com/chengshiwen/influx-proxy/issues/68#issuecomment-2288617411)）
+> - 所有迁移接口支持 `since` 参数，其作用和 `tick` 参数相同（`tick` 仍然有效），语义更为清晰
+> - `/replica` 接口支持 `mm` 参数，其作用和 `meas` 参数相同（`meas` 仍然有效），参数更为简洁
+
 #### v2.6
 
 > - 支持热加载配置 [#29](https://github.com/chengshiwen/influx-proxy/issues/29)，详见 [hot-reload](https://github.com/chengshiwen/influx-proxy/tree/hot-reload)
 > - 支持分号分隔的多语句查询 [#61](https://github.com/chengshiwen/influx-proxy/issues/61)
-> - 支持自定义 hash 和路由规则 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
+> - 支持 hash 路由和自定义路由规则 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
 > - 支持 clickhouse 输出 [#35](https://github.com/chengshiwen/influx-proxy/issues/35)
 > - 支持 show cardinality 相关查询语句（show series cardinality 等）
 > - 支持 udp 协议
