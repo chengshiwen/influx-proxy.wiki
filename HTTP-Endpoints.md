@@ -1,4 +1,4 @@
-# HTTP Endpoints v2.5.10
+# HTTP Endpoints v2.5.12
 
 The Influx Proxy API provides a simple way to interact with the influx proxy server. It uses HTTP response codes, HTTP authentication, and basic authentication, and responses are returned in JSON.
 
@@ -121,7 +121,7 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
     "message": "ready for queries and writes",
     "name": "influx-proxy",
     "status": "pass",
-    "version": "2.5.10"
+    "version": "2.5.12"
 }
 ```
 
@@ -164,7 +164,7 @@ GET http://127.0.0.1:7076/replica
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
 | db=\<database> | Required | Database name for replica backends query. |
-| meas=\<measurement> | Required | Measurement name for replica backends query. |
+| mm=\<measurement> | Required | Measurement name for replica backends query (`meas` is still valid). |
 | pretty=true | Optional | Enables pretty-printed JSON output. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -172,7 +172,7 @@ GET http://127.0.0.1:7076/replica
 #### Example
 
 ```bash
-$ curl 'http://127.0.0.1:7076/replica?db=db1&meas=cpu1&pretty=true'
+$ curl 'http://127.0.0.1:7076/replica?db=db1&mm=cpu1&pretty=true'
 
 [
     {
@@ -260,6 +260,7 @@ POST http://127.0.0.1:7076/rebalance
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
 | worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
 | batch=20000 | Optional | Query batch when transfer, default is 20000. |
+| since=\<since> | Optional | Query data from a 10-digital unix time, default is 0 for all data. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -337,6 +338,7 @@ POST http://127.0.0.1:7076/recovery
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
 | worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
 | batch=20000 | Optional | Query batch when transfer, default is 20000. |
+| since=\<since> | Optional | Query data from a 10-digital unix time, default is 0 for all data. |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |
@@ -371,10 +373,10 @@ POST http://127.0.0.1:7076/resync
 
 | Query String Parameter | Optional/Required | Description |
 | :--------------------- | :---------------- |:---------- |
-| tick=\<tick> | Optional | Resync data from a 10-digital unix time, default is 0 for all data. |
 | dbs=\<dbs> | Optional | Comma-separated database list while using all databases if empty. |
 | worker=5 | Optional | Concurrent worker's number when transfer, default is 5. |
 | batch=20000 | Optional | Query batch when transfer, default is 20000. |
+| since=\<since> | Optional | Query data from a 10-digital unix time, default is 0 for all data (`tick` is still valid). |
 | ha_addrs=\<ha_addrs> | Required if at least two InfluxDB Proxy instances are running | High available addresses (`host1:port1,host2:port2...`) of all running InfluxDB Proxy for two instances at least, comma-separated. |
 | u=\<username> | Optional if you haven't enabled authentication | Set the username for authentication if you've enabled authentication. |
 | p=\<password> | Optional if you haven't enabled authentication | Set the password for authentication if you've enabled authentication. |

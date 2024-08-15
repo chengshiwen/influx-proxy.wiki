@@ -1,4 +1,4 @@
-# Influx Proxy 说明文档 v2.5.11
+# Influx Proxy 说明文档 v2.5.12
 
 Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理服务，实现了 InfluxDB 高可用集群的部署方案，具有动态扩/缩容、故障恢复、数据同步等能力。连接到 Influx Proxy 和连接原生的 InfluxDB Server 没有显著区别 ([支持的查询语句列表](#查询语句))，对上层客户端是透明的，上层应用可以像使用单机的 InfluxDB 一样使用，Influx Proxy 会处理请求的转发，并对各个 InfluxDB 集群节点进行管理。Influx Proxy 基于饿了么开源的 [Influx-Proxy](https://github.com/shell909090/influx-proxy)，并进一步开发和优化，支持了更多的[特性](#特性)，移除了 Python、Redis 依赖，解决了受限于一个数据库、需要额外配置 KEYMAPS 、数据负载不均衡的问题。
 
@@ -59,10 +59,10 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 每个 circle 维护了一份全量数据，一个 influxdb 实例上的数据只是从属 circle 数据的一部分
 - 每个 circle 数据存储位置计算：
   ```
-  db,measurement + influxdb实例列表 + 一致性哈希算法 => influxdb实例
+  shard_key(db,measurement) + hash_key(idx) + influxdb实例列表 + 一致性哈希算法 => influxdb实例
   ```
-- 当`influxdb实例列表`不发生改变时，`db,measurement`将只会唯一对应一台`influxdb实例`
-- 当`influxdb实例列表`发生改变时，需要对少量机器数据进行迁移，即 **重新平衡** (**rebalance**)
+- 当 `influxdb实例列表`、`hash_key`、`shard_key` 不发生改变时，`db,measurement` 将只会唯一对应一台 `influxdb实例`
+- 当 `influxdb实例列表`、`hash_key`、`shard_key` 发生改变时，需要对少量机器数据进行迁移，即 **重新平衡** (**rebalance**)
 
 ### 请求流程
 
@@ -94,6 +94,7 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 - 支持写入失败时将数据缓存到文件，然后重写
 - 支持多个数据库的创建、存储和访问
 - 支持数据库分库存储，基于一致性哈希
+- 支持自定义哈希分片，用于调整数据库分库
 - 支持动态扩/缩容、故障恢复、数据同步、数据清理等功能
 - 部署简单，只有二进制程序和配置文件
 - 支持写数据时附加 rp 和 precision 参数
@@ -109,18 +110,18 @@ Influx Proxy 是一个基于高可用、一致性哈希的 InfluxDB 集群代理
 
 ## 下载
 
-最新稳定版本为 v2.5.11，适用于生产环境，更新日志详见[更新日志 v2.5.11](#v2511)，下载地址：
+最新稳定版本为 v2.5.12，适用于生产环境，更新日志详见[更新日志 v2.5.12](#v2512)，下载地址：
 
-- [influx-proxy-2.5.11-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.11-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.zip)
-- [influx-proxy-2.5.11-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.tar.gz)
-- [influx-proxy-2.5.11-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-darwin-amd64.zip)
-- [influx-proxy-2.5.11-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-amd64.tar.gz)
-- [influx-proxy-2.5.11-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-amd64.zip)
-- [influx-proxy-2.5.11-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-arm64.tar.gz)
-- [influx-proxy-2.5.11-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-linux-arm64.zip)
-- [influx-proxy-2.5.11-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-windows-amd64.tar.gz)
-- [influx-proxy-2.5.11-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.11/influx-proxy-2.5.11-windows-amd64.zip)
+- [influx-proxy-2.5.12-darwin-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.12-darwin-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-darwin-amd64.zip)
+- [influx-proxy-2.5.12-darwin-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-darwin-amd64.tar.gz)
+- [influx-proxy-2.5.12-darwin-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-darwin-amd64.zip)
+- [influx-proxy-2.5.12-linux-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-linux-amd64.tar.gz)
+- [influx-proxy-2.5.12-linux-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-linux-amd64.zip)
+- [influx-proxy-2.5.12-linux-arm64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-linux-arm64.tar.gz)
+- [influx-proxy-2.5.12-linux-arm64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-linux-arm64.zip)
+- [influx-proxy-2.5.12-windows-amd64.tar.gz](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-windows-amd64.tar.gz)
+- [influx-proxy-2.5.12-windows-amd64.zip](https://github.com/chengshiwen/influx-proxy/releases/download/v2.5.12/influx-proxy-2.5.12-windows-amd64.zip)
 
 ## 用法
 
@@ -137,9 +138,9 @@ Usage of ./influx-proxy:
 
 ```
 $ ./influx-proxy -version
-Version:    2.5.11
-Git commit: c76883a
-Build time: 2024-08-09 21:25:01
+Version:    2.5.12
+Git commit: 6ce4816
+Build time: 2024-08-15 09:51:44
 Go version: go1.21.13
 OS/Arch:    linux/amd64
 ```
@@ -148,13 +149,14 @@ OS/Arch:    linux/amd64
 
 ```
 $ ./influx-proxy -config proxy.json
-2024/08/09 20:46:37.527626 main.go:52: version: 2.5.11, commit: c76883a, build: 2024-08-09 21:25:01
-2024/08/09 20:46:37.527660 config.go:147: 2 circles loaded from file
-2024/08/09 20:46:37.527673 config.go:149: circle 0: 2 backends loaded
-2024/08/09 20:46:37.527676 config.go:149: circle 1: 2 backends loaded
-2024/08/09 20:46:37.527679 config.go:151: hash key: idx
-2024/08/09 20:46:37.527683 config.go:155: auth: false, encrypt: false
-2024/08/09 20:46:37.529485 main.go:67: http service start, listen on :7076
+2024/08/09 20:46:37.527626 main.go:52: version: 2.5.12, commit: 6ce4816, build: 2024-08-15 09:51:44
+2024/08/15 19:00:47.358669 config.go:179: 2 circles loaded from file
+2024/08/15 19:00:47.358685 config.go:181: circle 0: 2 backends loaded
+2024/08/15 19:00:47.358689 config.go:181: circle 1: 2 backends loaded
+2024/08/15 19:00:47.358693 config.go:183: hash key: idx
+2024/08/15 19:00:47.358696 config.go:184: shard key: %db,%mm
+2024/08/15 19:00:47.358700 config.go:188: auth: false, encrypt: false
+2024/08/15 19:00:47.360434 main.go:70: http service start, listen on :7076
 ```
 
 ## 配置
@@ -214,6 +216,7 @@ $ ./influx-proxy -config proxy.json
     "data_dir": "data",
     "tlog_dir": "log",
     "hash_key": "idx",
+    "shard_key": "%db,%mm",
     "flush_size": 10000,
     "flush_time": 1,
     "check_interval": 1,
@@ -262,11 +265,15 @@ $ ./influx-proxy -config proxy.json
 - `db_list`: 允许访问的 db 列表，空则不限制 db 访问，默认为 `[]`
 - `data_dir`: 保存写入失败的数据的缓存目录，存放 .dat 和 .rec 文件，默认为 `data`
 - `tlog_dir`: 用于记录重新平衡、故障恢复、数据同步、错误数据清理的日志目录，默认为 `log`
-- `hash_key`: 配置一致性哈希算法的 key，可选值为 `idx`、`exi`、`name` 或 `url`，分别使用 backend 实例的 索引、扩展索引、name、url 的值进行 hash，默认值为 `idx`
-  - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance**
+- `hash_key`: 配置一致性哈希算法的后端 key，可选值为 `idx`、`exi`、`name`、`url` 或包含 `%idx` 的模板，分别使用 backend 实例的 索引、扩展索引、name、url、模板的值进行 hash，默认值为 `idx`
+  - 一旦 hash_key 设定，尽量不要变更，否则需要 **rebalance** 或 [`influx-tool transfer`](https://github.com/chengshiwen/influx-tool#transfer)
+  - hash_key 可以设置任意包含 `%idx` 的模板，如 `backend-%idx`，`%idx` 表示 circle 中 influxdb 实例的索引，v2.5.12 开始支持，详见[哈希分片](#哈希分片)
   - 若 backend 实例的 index、name、url 的值发生变更，也会导致 hash 策略发生变化，从而需要 **rebalance**，如新增 backend 实例、name 变更、url 从 http 协议变成 https 协议等，**默认值 `idx` 会使得一致性哈希更加稳定，从而减少 rebalance**
   - 扩展索引 `exi` 是 索引 `idx` 的扩展版，v2.5.3 开始支持，一个 circle 中的 influxdb 实例数量大于 10 时建议使用 `exi`
   - 版本兼容情况详见[版本升级](#版本升级)
+- `shard_key`: 配置数据分片哈希的模板 key，该模板须包含 `%db` 或 `%mm`，，默认值为 `%db,%mm`
+  - 一旦 shard_key 设定，尽量不要变更，否则需要 **rebalance** 或 [`influx-tool transfer`](https://github.com/chengshiwen/influx-tool#transfer)
+  - shard_key 可以设置任意包含 `%db` 或 `%mm` 的模板，如 `shard-%db-%mm`，`%db` 和 `%mm` 分别表示数据中的 database 和 measurement，v2.5.12 开始支持，详见[哈希分片](#哈希分片)
 - `flush_size`: 写数据时缓冲的最大点数，达到设定值时将一次性批量写入到 influxdb 实例，默认为 `10000`
 - `flush_time`: 写数据时缓冲的最大时间，达到设定值时即使没有达到 `flush_size` 也进行一次性批量写入到 influxdb 实例，单位为秒，默认为 `1`
 - `check_interval`: 检查 influxdb 后端实例是否存活的间隔时间，默认为 `1` 秒
@@ -289,6 +296,39 @@ $ ./influx-proxy -config proxy.json
   - `ciphers`: 启用 https 时要协商的一组密码套件 id，参考 [ciphersMap](./backend/tls/tls_config.go#L67)，默认为 `[]`
   - `min_version`: tls 协议最小版本，可选值为 `tls1.0`、`tls1.1`、`tls1.2` 和 `tls1.3`，`https_enabled` 开启后有效
   - `max_version`: tls 协议最大版本，可选值为 `tls1.0`、`tls1.1`、`tls1.2` 和 `tls1.3`，`https_enabled` 开启后有效
+
+### 哈希分片
+
+`hash_key` 和 `shard_key` 共同控制数据应该写入哪个 influxdb 实例。
+`hash_key` 是一致性哈希算法的后端 key，包括 `idx`、`exi`、`name`、`url` 或包含 `%idx` 的模板（`%idx` 是 circle 中 influxdb backend 实例的索引），例如 `backend-%idx`。
+`shard_key` 是数据分片哈希的模板 key，包含 `%db` 或 `%mm`（`%db` 和 `%mm` 分别是数据中的 database 和 measurement），例如 `shard-%db-%mm`。
+
+为了避免数据倾斜（即数据分布不均匀），`hash_key` 和 `shard_key` 都需要适当设置。设置之前，[`influx-tool hashdist`](https://github.com/chengshiwen/influx-tool#hashdist) 可以帮助模拟和测试哈希分布。例如，执行
+
+```sh
+$ head -n 3 table.csv
+db1,cpu1
+db1,cpu2
+db2,cpu3
+$ influx-tool hashdist -n 6 -k backend-%idx -K shard-%db-%mm -f table.csv -D -
+node total: 6, hash key: backend-%idx, shard key: shard-%db-%mm, total hits: 40
+node index: 0, hits: 5, percent: 12.5%, expect: 16.7%
+node index: 1, hits: 5, percent: 12.5%, expect: 16.7%
+node index: 2, hits: 9, percent: 22.5%, expect: 16.7%
+node index: 3, hits: 7, percent: 17.5%, expect: 16.7%
+node index: 4, hits: 7, percent: 17.5%, expect: 16.7%
+node index: 5, hits: 7, percent: 17.5%, expect: 16.7%
+```
+
+测试单个 database 和 measurement 分布：
+
+```sh
+$ influx-tool hashdist -n 10 -d db1 -m cpu1
+node total: 10, hash key: idx, shard key: %db,%mm, database: db1, measurement: cpu1
+node index: 4
+```
+
+**注意**: 一旦 `hash_key` 和 `shard_key` 之一发生更改，就需要 **rebalance** 或 [`influx-tool transfer`](https://github.com/chengshiwen/influx-tool#transfer)
 
 ## 快速开始
 
@@ -445,7 +485,7 @@ InfluxDB-Java 使用示例如下：
 #### 版本要求
 
 - 支持 InfluxDB 1.2-1.8，建议使用 1.6+，支持更好基于磁盘的时序数据索引
-- InfluxDB 2.0+，即将支持，详见 [influxdb-v2](https://github.com/chengshiwen/influx-proxy/tree/influxdb-v2)
+- InfluxDB 2.0+，详见 [influxdb-v2](https://github.com/chengshiwen/influx-proxy/tree/influxdb-v2) 和 [Release v3.0.0](https://github.com/chengshiwen/influx-proxy/releases/tag/v3.0.0)
 
 #### 配置建议
 
@@ -883,14 +923,15 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 优化迁移时 `select * from limit` 全表扫描性能低的问题 [#60](https://github.com/chengshiwen/influx-proxy/issues/60)
 > - 移除所有迁移接口的 `limit` 参数
 
-### 演进路线
-
 #### v2.5.12
 
 > - 支持自定义 `hash_key` 和 `shard_key` 模板 [#68](https://github.com/chengshiwen/influx-proxy/issues/68)
->   - 支持 [`influx-tool hashdist`](https://github.com/chengshiwen/influx-tool/wiki#哈希分布命令) 命令模拟测试 hash 分布情况（[使用例子](https://github.com/chengshiwen/influx-proxy/issues/68#issuecomment-2288617411)）
+>   - 两个参数共同控制数据写入到哪个 influxdb 实例，详见[哈希分片](#哈希分片)
+>   - 支持 [`influx-tool hashdist`](https://github.com/chengshiwen/influx-tool/wiki#哈希分布命令) 命令模拟测试 hash 分布情况
 > - 所有迁移接口支持 `since` 参数，其作用和 `tick` 参数相同（`tick` 仍然有效），语义更为清晰
 > - `/replica` 接口支持 `mm` 参数，其作用和 `meas` 参数相同（`meas` 仍然有效），参数更为简洁
+
+### 演进路线
 
 #### v2.6
 
@@ -1068,7 +1109,7 @@ HEAD http://127.0.0.1:7076/ping
 $ curl -i http://127.0.0.1:7076/ping
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.11
+X-Influxdb-Version: 2.5.12
 Date: Mon, 24 Aug 2020 19:37:24 GMT
 ```
 
@@ -1168,7 +1209,7 @@ POST http://127.0.0.1:7076/write
 $ curl -i -X POST "http://127.0.0.1:7076/write?db=mydb&precision=s" --data-binary 'mymeas,mytag=1 myfield=90 1463683075'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.11
+X-Influxdb-Version: 2.5.12
 Date: Mon, 24 Aug 2020 19:54:33 GMT
 ```
 
@@ -1178,7 +1219,7 @@ Date: Mon, 24 Aug 2020 19:54:33 GMT
 $ curl -X POST "http://127.0.0.1:7076/write?db=mydb&u=myuser&p=mypass" --data-binary 'mymeas,mytag=1 myfield=91'
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.11
+X-Influxdb-Version: 2.5.12
 Date: Mon, 24 Aug 2020 19:54:57 GMT
 ```
 
@@ -1188,7 +1229,7 @@ Date: Mon, 24 Aug 2020 19:54:57 GMT
 $ curl -i -XPOST "http://127.0.0.1:7076/write?db=mydb" --data-binary @data.txt
 
 HTTP/1.1 204 No Content
-X-Influxdb-Version: 2.5.11
+X-Influxdb-Version: 2.5.12
 Date: Mon, 24 Aug 2020 19:59:21 GMT
 ```
 
@@ -1304,7 +1345,7 @@ $ curl 'http://127.0.0.1:7076/health?stats=true&pretty=true'
     "message": "ready for queries and writes",
     "name": "influx-proxy",
     "status": "pass",
-    "version": "2.5.11"
+    "version": "2.5.12"
 }
 ```
 
@@ -1350,7 +1391,7 @@ GET http://127.0.0.1:7076/replica
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
 | db=\<database> | 必须 | 设置 database |
-| meas=\<measurement> | 必须 | 设置 measurement |
+| mm=\<measurement> | 必须 | 设置 measurement (`meas` 仍然有效) |
 | pretty=true | 可选 | 以美化的 json 格式输出 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1358,7 +1399,7 @@ GET http://127.0.0.1:7076/replica
 #### 示例
 
 ```bash
-$ curl 'http://127.0.0.1:7076/replica?db=db1&meas=cpu1&pretty=true'
+$ curl 'http://127.0.0.1:7076/replica?db=db1&mm=cpu1&pretty=true'
 
 [
     {
@@ -1452,6 +1493,7 @@ POST http://127.0.0.1:7076/rebalance
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
 | worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
 | batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
+| since=\<since> | 可选 | 迁移从 \<since> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示所有数据 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1531,6 +1573,7 @@ POST http://127.0.0.1:7076/recovery
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
 | worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
 | batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
+| since=\<since> | 可选 | 迁移从 \<since> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示所有数据 |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
@@ -1567,10 +1610,10 @@ POST http://127.0.0.1:7076/resync
 
 | 查询参数 | 可选/必须 | 描述 |
 | :--------------------- | :---------------- |:---------- |
-| tick=\<tick> | 可选 | 所有 circle 互相同步从 \<tick> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示同步所有历史数据 |
 | dbs=\<dbs> | 可选 | 数据库列表，以英文逗号 ',' 分隔，为空时将默认为全部数据库 |
 | worker=5 | 可选 | 迁移数据时的最大并发线程数，默认为 5 |
 | batch=20000 | 可选 | 迁移数据时查询一个批次的点数，默认为 20000 |
+| since=\<since> | 可选 | 迁移从 \<since> 时间点开始（10位时间戳，包含该点）的数据，默认为 0，表示所有数据 (`tick` 仍然有效) |
 | ha_addrs=\<ha_addrs> | 必须 (若至少有两个正在运行的 influx proxy 实例时) | 所有正在运行的 influx proxy 实例的高可用地址列表 (`host1:port1,host2:port2...`)，以英文逗号 ',' 分隔，单实例时此参数将被忽略 |
 | u=\<username> | 可选 (若未启用认证) | 设置认证用户，若启用认证 |
 | p=\<password> | 可选 (若未启用认证) | 设置认证密码，若启用认证 |
