@@ -524,9 +524,9 @@ bind-address = "127.0.0.1:8088"
   cache-snapshot-write-cold-duration = "10m"
   # 持续一段时间后，如果 tsm 引擎未收到写入或删除，tsm 引擎将压缩分片中的所有 TSM 文件
   compact-full-write-cold-duration = "4h"
-  # tsm 压缩每秒写入磁盘的最大数据量，短暂突发期间可以被设置为 compact-throughput-burst
+  # tsm 压缩每秒写入磁盘的平均字节数，允许短暂突发瞬间可以达到 compact-throughput-burst
   compact-throughput = "48m"
-  # tsm 压缩在短暂突发期间每秒写入磁盘的最大数据量
+  # tsm 压缩在短暂突发瞬间每秒写入磁盘的最大字节数
   compact-throughput-burst = "48m"
   # 最大并发压缩数，默认值 0 会将 50% 的 CPU 核心数用于压缩
   max-concurrent-compactions = 0
@@ -651,10 +651,10 @@ reporting-disabled = true
   # 持续一段时间后，如果 tsm 引擎未收到写入或删除，tsm 引擎将压缩分片中的所有 TSM 文件，默认为 4h
   # 若要降低 cpu 压缩计算和磁盘 io，则适当调大
   compact-full-write-cold-duration = "4h"
-  # tsm 压缩每秒写入磁盘的最大数据量，默认为 48m
+  # tsm 压缩每秒写入磁盘的平均字节数，默认为 48m，允许短暂突发瞬间可以达到 compact-throughput-burst
   # 若要降低磁盘 io，则适当调小，但避免过小导致压缩周期变长
   compact-throughput = "48m"
-  # tsm 压缩在短暂突发期间每秒写入磁盘的最大数据量，默认为 48m
+  # tsm 压缩在短暂突发瞬间每秒写入磁盘的最大字节数，默认为 48m
   # 若要降低磁盘 io，则适当调小，但避免过小导致压缩周期变长
   compact-throughput-burst = "48m"
   # 最大并发压缩数，默认值 0 会将 50% 的 CPU 核心数用于压缩
