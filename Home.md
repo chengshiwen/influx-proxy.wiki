@@ -931,6 +931,10 @@ docker run -d -e GODEBUG=madvdontneed=1 influxdb:1.8
 > - 所有迁移接口支持 `since` 参数，其作用和 `tick` 参数相同（`tick` 仍然有效），语义更为清晰
 > - `/replica` 接口支持 `mm` 参数，其作用和 `meas` 参数相同（`meas` 仍然有效），参数更为简洁
 
+#### v2.5.13
+
+> - query 支持负载均衡策略
+
 ### 演进路线
 
 #### v2.6
